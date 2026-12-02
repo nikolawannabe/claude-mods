@@ -9,6 +9,19 @@ Themes for the Claude desktop app, kept as a plugin marketplace named `case-mods
 
 Install only one of the two. Both set the theme, so they would fight over it.
 
+## Pictures
+
+These show the `seasons` backdrop by itself, without a chat on top. Light mode is day and dark mode is
+night. The sun or moon moves from left to right as the weekly limit is used up; the percentage is how
+much was used in each picture. In the app, the scene moves.
+
+| Season | Light mode | Dark mode |
+|---|---|---|
+| **Spring**<br>20% used | ![Spring by day: pink blossom trees, chicks, butterflies and an orange cat, with a smiling sun](pictures/spring-day.png) | ![Spring by night: pink blossom trees, chicks, butterflies and an orange cat, with a moon-like sun](pictures/spring-night.png) |
+| **Summer**<br>40% used | ![Summer by day: sunflowers, hens, a red-roofed farmhouse and an orange cat, with a smiling sun](pictures/summer-day.png) | ![Summer by night: sunflowers, hens, a red-roofed farmhouse and an orange cat, with a moon-like sun](pictures/summer-night.png) |
+| **Fall**<br>60% used | ![Fall by day: pumpkins, a scarecrow, orange trees and an orange cat, with a smiling sun](pictures/fall-day.png) | ![Fall by night: pumpkins, a scarecrow, orange trees and an orange cat, with a moon-like sun](pictures/fall-night.png) |
+| **Winter**<br>80% used | ![Winter by day: snowy pines, snowmen, a farmhouse and an orange cat, with a sleepy moon](pictures/winter-day.png) | ![Winter by night: snowy pines, snowmen, a farmhouse and an orange cat, with a sleepy moon](pictures/winter-night.png) |
+
 ## Install
 
 A mod is code that runs inside Claude Code, so look through it before installing it.
