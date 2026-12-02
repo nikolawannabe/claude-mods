@@ -39,10 +39,15 @@ mode turns it pale like a moon. Winter always has a moon.
 
 | Mod | What it does |
 |---|---|
-| `seasons/` | **The one to install.** A pixel-art farm backdrop. The season, app colors and message panels follow how full the context window is. The sun or moon follows the weekly usage limit. The cat follows the five-hour usage limit. |
-| `seasons-clear/` | A variant with no sky, hills or field grass. The empty space shows the theme's own color, not the desktop. |
+| `seasons/` | **The usual one to install.** A pixel-art farm backdrop with gentle motion. The season, app colors and message panels follow how full the context window is. The sun or moon follows the weekly usage limit. The cat follows the five-hour usage limit. |
+| `seasons-still/` | **For anyone who needs no motion.** The same farm, colors and three indicators as still pictures. |
+| `seasons-clear/` | A moving variant with no sky, hills or field grass. The empty space shows the theme's own color, not the desktop. |
 
-Install only one of the two. Both set the theme, so they would fight over it.
+Install only one of the three. Each sets the theme, so they would fight over it.
+
+In `seasons-still`, nothing is animated, and no pop-up message appears when the season changes. The picture
+still changes at once, with no animation of its own, when the season, the sun or moon, or the cat needs to
+change. The cat's second pose sits up without twitching its tail.
 
 ## Pictures
 
@@ -64,7 +69,8 @@ You can run the steps below yourself, or ask Claude to read this file and follow
 
 ### For Claude: install the theme on this computer
 
-The person you are working with wants the `seasons` theme. Work through these steps in order.
+The person you are working with wants the `seasons` theme, or `seasons-still` if they asked for no motion. If
+they want no motion, put `seasons-still` in place of `seasons` in the commands and checks below. Work through these steps in order.
 If a step fails, stop and show them the error.
 
 1. **Check the place.** Installing was tested on Linux with Claude Code 2.1.312 and 2.1.330; other
@@ -75,7 +81,7 @@ If a step fails, stop and show them the error.
    ```
 
 2. **Look for another theme.** In the list, look for other mods that set a theme, including
-   `seasons-clear`. If there is one, ask before turning it off.
+   the other mods here. If there is one, ask before turning it off.
 
    ```bash
    claude plugin list
@@ -122,7 +128,25 @@ Claude reads the mod straight from the cloned folder. Pull, then open a new sess
 git -C ~/src/claude-mods pull
 ```
 
+## Switch to the version with no motion
+
+Remove one before installing the other, then open a new session.
+
+```bash
+claude plugin uninstall seasons@case-mods
+```
+
+```bash
+claude plugin marketplace update case-mods
+```
+
+```bash
+claude plugin install seasons-still@case-mods --scope user
+```
+
 ## Remove it
+
+Put the name of the mod you installed in place of `seasons`.
 
 ```bash
 claude plugin uninstall seasons@case-mods
@@ -141,6 +165,9 @@ claude plugin uninstall seasons@case-mods
 
 Each scene must stay under 131,072 characters. Summer is close to that (about 127,300 with
 the twitching cat on 2026-12-02). Backdrops cannot hold picture files, only vector shapes.
+
+`seasons-still` has its own copy of these files. It takes the animation out in `withoutMotion()` in its
+`scenes.ts`. A change to `seasons` must be made there too.
 
 After a change, run both checks:
 
