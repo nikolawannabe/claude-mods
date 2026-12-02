@@ -1,0 +1,7 @@
+# Type files the Claude engine can generate beside a mod; each computer makes its own.
+.claude-plugin/types/
+
+# Personal Claude settings and editor leftovers.
+.claude/
+.DS_Store
+*.swp

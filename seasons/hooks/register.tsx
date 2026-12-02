@@ -1,0 +1,172 @@
+/**
+ * register.tsx: the Seasons mod's hooks.
+ *
+ * As the context window fills, the session moves through the seasons:
+ * spring (under 25% full), summer (25 to 50%), fall (50 to 75%) and
+ * winter (75% and up). Each season sets the app's theme colors (menus,
+ * sidebar and panels), an animated backdrop scene to match, and pixel-art
+ * panels for the messages (style.ts). After compaction the window empties
+ * and spring comes back.
+ *
+ * The sun (or moon) crosses the sky over the week: it rises at the left
+ * horizon when the weekly usage limit is fresh, is overhead at half used,
+ * and sets at the right horizon as the week's limit runs out. When the
+ * weekly window resets, it rises again.
+ *
+ * Loaded by the engine through hooks/hooks.json; nothing to run by hand.
+ * Checks: `claude plugin validate <mod folder>` and `claude plugin test <mod folder>`.
+ */
+import type { EngineInterface, Register, SessionRateLimit, ThemeSetArgs } from 'claude-code'
+
+import { SEASONS, SEASON_COLORS, SEASON_COLOR_PROBLEMS, type Season } from './palettes.js'
+import { SEASON_DESCRIPTIONS, sceneFor } from './scenes.js'
+import { PIXEL_PANEL_STYLE } from './style.js'
+
+/** This mod's name, as plugin.json gives it; the backdrop hook answers only for its own scene. */
+const PLUGIN_NAME = 'seasons'
+
+/** How many percent of the context window each season lasts. */
+const PERCENT_PER_SEASON = 25
+
+/**
+ * Demo mode, for watching the seasons change quickly: each season lasts
+ * DEMO_PERCENT_PER_SEASON percent and the year wraps around (winter goes
+ * back to spring) instead of staying in winter. Set IS_DEMO_MODE to false
+ * to go back to the normal quarters.
+ */
+const IS_DEMO_MODE = false
+const DEMO_PERCENT_PER_SEASON = 1
+
+/** The short line shown when a new season arrives. */
+const SEASON_ARRIVALS: Record<Season, string> = {
+  spring: 'Spring is here: a fresh start 🌸',
+  summer: 'Summer has arrived ☀️',
+  fall: 'The leaves are turning 🍂',
+  winter: 'Winter has settled in ❄️ (context is getting full)',
+}
+
+/** Which season a context fill (0 to 100 percent, or unknown) falls in. */
+export function seasonForPercent(percent: number | undefined): Season {
+  if (percent === undefined) {
+    return 'spring'
+  }
+  const seasonIndex = Math.floor(percent / PERCENT_PER_SEASON)
+  return SEASONS[Math.min(Math.max(seasonIndex, 0), SEASONS.length - 1)] ?? 'winter'
+}
+
+/** Demo mode's season: one season per DEMO_PERCENT_PER_SEASON percent, wrapping round the year. */
+export function demoSeasonForPercent(percent: number | undefined): Season {
+  if (percent === undefined) {
+    return 'spring'
+  }
+  const seasonIndex = Math.floor(percent / DEMO_PERCENT_PER_SEASON) % SEASONS.length
+  return SEASONS[seasonIndex] ?? 'spring'
+}
+
+/** The season the hooks show: demo mode's when it is on, the normal quarters otherwise. */
+function activeSeasonForPercent(percent: number | undefined): Season {
+  return IS_DEMO_MODE ? demoSeasonForPercent(percent) : seasonForPercent(percent)
+}
+
+/** The whole look for a season: its colors, its animated scene, and pixel-panel messages. */
+function lookFor(season: Season): ThemeSetArgs {
+  return { colors: SEASON_COLORS[season], backdrop: { scene: season }, style: PIXEL_PANEL_STYLE }
+}
+
+/** The look without the message style, for an app build that refuses `style`. */
+function plainLookFor(season: Season): ThemeSetArgs {
+  return { colors: SEASON_COLORS[season], backdrop: { scene: season } }
+}
+
+/** The rate-limit window that measures the week's usage. */
+const WEEKLY_WINDOW_KIND = 'seven_day'
+
+/** The share of the weekly limit used, in whole percent, or undefined before the first reading. */
+export function weeklyPercentFrom(rateLimits: readonly SessionRateLimit[]): number | undefined {
+  const weeklyWindow = rateLimits.find(window => window.kind === WEEKLY_WINDOW_KIND)
+  return weeklyWindow === undefined ? undefined : Math.round(weeklyWindow.percentUsed)
+}
+
+/** The weekly percent the sun or moon is drawn at; starts over when the mod reloads. */
+let shownWeeklyPercent: number | undefined
+
+/** The season currently shown; starts over when the mod reloads, and session.start sets it again. */
+let shownSeason: Season | undefined
+
+/** Sets the season's look, unless it is already showing. Says whether it changed. */
+async function showSeason($: EngineInterface, season: Season): Promise<boolean> {
+  if (season === shownSeason) {
+    return false
+  }
+  const paintBlocker = SEASON_COLOR_PROBLEMS[season].find(line => line.startsWith("Desktop won't paint"))
+  if (paintBlocker !== undefined) {
+    $.ui.log(`seasons (${season}): ${paintBlocker}`)
+  }
+  try {
+    const result = await setLookWithFallback($, season)
+    shownSeason = season
+    if (!result.isDrawn) {
+      $.ui.log(`seasons: theme not drawn here (${result.reason})`)
+    }
+    return true
+  } catch (error) {
+    $.ui.log(`seasons: could not set the ${season} theme: ${String(error)}`)
+    return false
+  }
+}
+
+/**
+ * Sets the season's whole look; if the app refuses the message style (an
+ * older build, or a value out of range), logs why and sets it without one.
+ */
+async function setLookWithFallback($: EngineInterface, season: Season) {
+  try {
+    return await $.theme.set(lookFor(season))
+  } catch (styleError) {
+    $.ui.log(`seasons: message style refused, using colors and scene alone: ${String(styleError)}`)
+    return await $.theme.set(plainLookFor(season))
+  }
+}
+
+export const register: Register = on => {
+  // At start (and after each reload), show the season for the window as it is now.
+  on('session.start', async ($, e, next) => {
+    const usage = await $.session.usage()
+    shownWeeklyPercent = weeklyPercentFrom(usage.rateLimits)
+    await showSeason($, activeSeasonForPercent(usage.context.percent))
+    return next(e)
+  })
+
+  // After each turn the engine measures the window; move on when the season changes.
+  on('session.measure', async ($, e, next) => {
+    if (e.changed.includes('context')) {
+      const season = activeSeasonForPercent(e.context.percent)
+      const hasChanged = await showSeason($, season)
+      if (hasChanged) {
+        $.ui.toast(SEASON_ARRIVALS[season])
+      }
+    }
+    // When the weekly usage moves a whole point, move the sun or moon along its arc.
+    if (e.changed.includes('rateLimits')) {
+      const weeklyPercent = weeklyPercentFrom(e.rateLimits)
+      if (weeklyPercent !== shownWeeklyPercent) {
+        shownWeeklyPercent = weeklyPercent
+        $.ui.invalidate('ui.render')
+      }
+    }
+    return next(e)
+  })
+
+  // Draw the season's scene behind the conversation in the desktop and mobile apps.
+  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
+    if (e.surface !== 'desktop' && e.surface !== 'mobile') {
+      return next(e)
+    }
+    if (e.props.plugin !== PLUGIN_NAME) {
+      return next(e)
+    }
+    const season = (SEASONS as readonly string[]).includes(e.props.scene) ? (e.props.scene as Season) : 'spring'
+    const { Svg } = $.ui.resolve(e)
+    return <Svg source={sceneFor(season, shownWeeklyPercent)} alt={SEASON_DESCRIPTIONS[season]} isInteractive />
+  })
+}
