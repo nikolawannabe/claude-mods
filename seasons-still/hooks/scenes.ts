@@ -32,7 +32,8 @@
  *
  * The sun or moon is not part of the fixed scene: sceneFor() places it on an
  * arc across the sky by the share of the week's usage limit used. The cat is
- * not fixed either: its pose follows the five-hour usage limit.
+ * not fixed either: its pose follows the five-hour usage limit. A tiny wagon
+ * rolls over the far hills as time passes toward the weekly reset.
  */
 import type { Season } from './palettes.js'
 
@@ -398,6 +399,42 @@ const CAT_STANDING_SPRITE = [
   '..www.www...ww..',
 ]
 
+/** A tiny covered wagon facing right, without its wheels: w cloth, W cloth folds, b boards, B board shade. */
+const WAGON_SPRITE = [
+  '..wwwwwwwww...',
+  '.wwWwwwWwwww..',
+  '.wwWwwwWwwwww.',
+  '.wwWwwwWwwwww.',
+  '.wwWwwwWwwww..',
+  '.bbbbbbbbbbb..',
+  '.bBbbbBbbbBbbb',
+  '.bbbbbbbbbbb..',
+]
+
+/** A wagon wheel on the fine grid, in its two turns: t rim, s spokes, H hub. */
+const WAGON_WHEEL_UPRIGHT_FINE_SPRITE = [
+  '..ttttt..',
+  '.tt.s.tt.',
+  'tt..s..tt',
+  't...s...t',
+  'tsssHssst',
+  't...s...t',
+  'tt..s..tt',
+  '.tt.s.tt.',
+  '..ttttt..',
+]
+const WAGON_WHEEL_TURNED_FINE_SPRITE = [
+  '..ttttt..',
+  '.tt...tt.',
+  'tts...stt',
+  't..s.s..t',
+  't...H...t',
+  't..s.s..t',
+  'tts...stt',
+  '.tt...tt.',
+  '..ttttt..',
+]
+
 /** A sunflower: y petals, c seed center, g stem and leaves. */
 const SUNFLOWER_SPRITE = [
   '.yyy.',
@@ -452,6 +489,7 @@ const GRASS_TUFT_FINE_SPRITE = ['.t...t.', '.t.t.t.', 't.tt.t.']
 export const SPRITES: Record<string, string[]> = {
   SUN_SPRITE, MOON_SPRITE, CLOUD_SPRITE, TREE_SPRITE, PINE_SPRITE, HOUSE_SPRITE, HOUSE_WINDOW_SPRITE,
   FENCE_SPRITE, SNOWMAN_SPRITE, CHICK_SPRITE, HEN_SPRITE, SCARECROW_SPRITE, BUTTERFLY_SPRITE,
+  WAGON_SPRITE, WAGON_WHEEL_UPRIGHT_FINE_SPRITE, WAGON_WHEEL_TURNED_FINE_SPRITE,
   CAT_SITTING_SPRITE, CAT_TAIL_REST_SPRITE, CAT_TAIL_FLICK_SPRITE, CAT_TIRED_SPRITE, CAT_TAIL_CURLED_SPRITE,
   CAT_HEAVY_EYES_FINE_SPRITE, CAT_ASLEEP_SPRITE, CAT_SHUT_EYES_FINE_SPRITE, CAT_STANDING_SPRITE,
   SUNFLOWER_SPRITE, SPROUT_SPRITE, PUMPKIN_SPRITE, MUSHROOM_SPRITE, STAR_SPRITE,
@@ -766,16 +804,19 @@ function timedClass(animationName: string, seconds: number): string {
   return `${animationName}-${heldSeconds}`
 }
 
-/** The CSS for every shared animation class. */
-const TIMED_ANIMATION_STYLE = Object.entries(TIMED_ANIMATIONS)
-  .map(([animationName, range]) => {
-    let rules = ''
+/** The CSS for the shared animation classes a drawing uses; the others are left out to keep the scene small. */
+function timedAnimationStyle(drawing: string): string {
+  let rules = ''
+  for (const [animationName, range] of Object.entries(TIMED_ANIMATIONS)) {
     for (let seconds = range.fromSeconds; seconds <= range.toSeconds; seconds++) {
-      rules += `.${animationName}-${seconds}{animation:${animationName} ${seconds}s ${range.timing}}`
+      const className = `${animationName}-${seconds}`
+      if (new RegExp(`class="[^"]*\\b${className}\\b`).test(drawing)) {
+        rules += `.${className}{animation:${animationName} ${seconds}s ${range.timing}}`
+      }
     }
-    return rules
-  })
-  .join('')
+  }
+  return rules
+}
 
 /** The inline style that starts an element `seconds` into its loop, so neighbours don't move in step. */
 function startedAt(seconds: number): string {
@@ -863,16 +904,24 @@ function groundColors(farHill: ColorPair, nearField: ColorPair): Record<string, 
 const HILL_STEP_FINE_PIXELS = 4
 const HILL_CREST_FINE_PIXELS = 2
 
-/**
- * A rolling hill drawn in pixel steps: a wave around baseY, with the given
- * height and wavelength (in drawing units), filled down to the bottom.
- */
-function steppedHill(className: string, baseY: number, amplitude: number, wavelength: number, phase: number): string {
+/** A hill's wave: the height it rolls around, how far it rises and falls, and its length and start (in drawing units). */
+type HillWave = { baseY: number; amplitude: number; wavelength: number; phase: number }
+
+const FAR_HILL: HillWave = { baseY: FAR_HILL_BASE_Y, amplitude: 44, wavelength: 700, phase: 120 }
+const MID_HILL: HillWave = { baseY: MID_HILL_BASE_Y, amplitude: 26, wavelength: 520, phase: 330 }
+const NEAR_HILL: HillWave = { baseY: NEAR_FIELD_BASE_Y, amplitude: 16, wavelength: 1100, phase: 400 }
+
+/** The y of a hill's crest at x. */
+function hillTopAt({ baseY, amplitude, wavelength, phase }: HillWave, x: number): number {
+  return baseY - amplitude * Math.sin(((x + phase) / wavelength) * 2 * Math.PI)
+}
+
+/** A rolling hill drawn in pixel steps, lowered by `drop`, filled down to the bottom. */
+function steppedHill(className: string, hill: HillWave, drop: number): string {
   const stepWidth = HILL_STEP_FINE_PIXELS * FINE_PIXEL
   let pathData = `M0 ${VIEW_HEIGHT}`
   for (let stepX = 0; stepX < VIEW_WIDTH; stepX += stepWidth) {
-    const waveY = baseY - amplitude * Math.sin(((stepX + phase) / wavelength) * 2 * Math.PI)
-    const snappedY = Math.round(waveY / FINE_PIXEL) * FINE_PIXEL
+    const snappedY = Math.round((hillTopAt(hill, stepX) + drop) / FINE_PIXEL) * FINE_PIXEL
     pathData += `V${snappedY}H${stepX + stepWidth}`
   }
   pathData += `V${VIEW_HEIGHT}Z`
@@ -880,19 +929,24 @@ function steppedHill(className: string, baseY: number, amplitude: number, wavele
 }
 
 /** A hill with a lit crest: the crest color first, then the hill itself a little lower. */
-function crestedHill(className: string, baseY: number, amplitude: number, wavelength: number, phase: number): string {
-  return (
-    steppedHill(`${className}-crest`, baseY, amplitude, wavelength, phase) +
-    steppedHill(className, baseY + HILL_CREST_FINE_PIXELS * FINE_PIXEL, amplitude, wavelength, phase)
-  )
+function crestedHill(className: string, hill: HillWave): string {
+  return steppedHill(`${className}-crest`, hill, 0) + steppedHill(className, hill, HILL_CREST_FINE_PIXELS * FINE_PIXEL)
 }
+
+/**
+ * Where the wagon goes in a scene: on the far hills, behind the middle ones.
+ * sceneFor() replaces this empty group with the wagon, or with nothing when
+ * the weekly reset time is not known.
+ */
+const WAGON_SLOT = '<g id="wagon-slot"/>'
 
 /** The far hills, the middle hills and the near field every season shares. */
 function hills(): string {
   return (
-    crestedHill('far-hill', FAR_HILL_BASE_Y, 44, 700, 120) +
-    crestedHill('mid-hill', MID_HILL_BASE_Y, 26, 520, 330) +
-    crestedHill('near-hill', NEAR_FIELD_BASE_Y, 16, 1100, 400)
+    crestedHill('far-hill', FAR_HILL) +
+    WAGON_SLOT +
+    crestedHill('mid-hill', MID_HILL) +
+    crestedHill('near-hill', NEAR_HILL)
   )
 }
 
@@ -1082,7 +1136,6 @@ const SHARED_STYLE = `
   @keyframes hearth { from { opacity: 0.75 } to { opacity: 1 } }
   @keyframes rays { from { opacity: 0.45 } to { opacity: 0.9 } }
   @keyframes flutter { from { transform: scaleX(1) } to { transform: scaleX(0.5) } }
-  ${TIMED_ANIMATION_STYLE}
   .drift { animation: drift linear infinite }
   .rise { animation: rise steps(12) infinite }
   .hop { animation: hop steps(1) infinite }
@@ -1138,6 +1191,7 @@ const SHARED_COLORS: Record<string, ColorPair> = {
   'smoke': ['#ffffff', '#9aa0b8'],
   'firefly': ['#fff7b0', '#f5e27a'],
   'firefly-core': ['#ffffff', '#fffbe0'],
+  'wagon-fold': ['#e6d3b1', '#9c907b'],
   'cat': ['#f4a259', '#9a6638'],
   'cat-stripe': ['#d97b2e', '#7a4a24'],
   'cat-cream': ['#fff3df', '#bdb2a0'],
@@ -1338,7 +1392,7 @@ function fireflies(seed: number, count: number): string {
 function svgDocument(sceneColors: Record<string, ColorPair>, drawing: string): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">` +
-    `<style>${SHARED_STYLE}${colorStyle({ ...SHARED_COLORS, ...sceneColors })}</style>${drawing}</svg>`
+    `<style>${SHARED_STYLE}${timedAnimationStyle(drawing)}${colorStyle({ ...SHARED_COLORS, ...sceneColors })}</style>${drawing}</svg>`
   )
 }
 
@@ -1670,6 +1724,70 @@ function arcPositionStyle(weeklyPercent: number): string {
   )
 }
 
+/**
+ * How big the wagon is, as a multiple of the art pixel; which columns of its
+ * sprite its wheels are under; and what share of a wheel shows below its boards.
+ */
+const WAGON_SCALE = 0.5
+const WAGON_WHEEL_COLUMNS = [3, 10]
+const WAGON_WHEEL_SHOWN_SHARE = 0.55
+
+/** How far below a hill's crest the wagon's wheels touch, so that they stand on the grass. */
+const WAGON_WHEEL_SINK = 4
+
+/** How many little moves the wagon makes in a week. Its wheels turn a little with each one. */
+export const WAGON_STEP_COUNT = 360
+
+const WAGON_PALETTE: SpritePalette = {
+  w: 'cat-cream', W: 'wagon-fold', b: 'fence', B: 'fence-shade', t: 'outline', s: 'fence', H: 'cat-bell',
+}
+
+/** The wagon's step for the share of the week gone by (0 to 1): 0 right after a reset, WAGON_STEP_COUNT at the next. */
+export function wagonStepFor(weekProgress: number): number {
+  return Math.round(Math.min(Math.max(weekProgress, 0), 1) * WAGON_STEP_COUNT)
+}
+
+/**
+ * Where the wagon stands at a step, between a left and a right x. Its wheels
+ * stand on the far hill, or on the middle hill's crest where that one is in front.
+ */
+export function wagonPoint(step: number, leftX: number, rightX: number): { x: number; y: number } {
+  const x = Math.round(leftX + ((rightX - leftX) * step) / WAGON_STEP_COUNT)
+  const spriteCenterColumn = (WAGON_SPRITE[0]?.length ?? 0) / 2
+  const wheelXs = WAGON_WHEEL_COLUMNS.map(column => x + (column - spriteCenterColumn) * PIXEL * WAGON_SCALE)
+  const farGroundY = Math.max(...wheelXs.map(wheelX => hillTopAt(FAR_HILL, wheelX))) + WAGON_WHEEL_SINK
+  const midGroundY = Math.min(...wheelXs.map(wheelX => hillTopAt(MID_HILL, wheelX)))
+  return { x, y: Math.round(Math.min(farGroundY, midGroundY)) }
+}
+
+/** The wagon standing at (0, 0), its wheels turned for its step. */
+function wagonDrawing(step: number): string {
+  const size = spriteSize(WAGON_SPRITE, WAGON_SCALE)
+  const wheelRows = step % 2 === 0 ? WAGON_WHEEL_UPRIGHT_FINE_SPRITE : WAGON_WHEEL_TURNED_FINE_SPRITE
+  const cellSize = FINE_PIXEL * WAGON_SCALE
+  const wheelSize = wheelRows.length * cellSize
+  const wheels = WAGON_WHEEL_COLUMNS.map(column => ({
+    grid: wheelRows,
+    palette: WAGON_PALETTE,
+    left: column * PIXEL * WAGON_SCALE - size.width / 2 - wheelSize / 2,
+    top: -wheelSize,
+  }))
+  return (
+    pixelSprite(WAGON_SPRITE, WAGON_PALETTE, -size.width / 2, -wheelSize * WAGON_WHEEL_SHOWN_SHARE - size.height, WAGON_SCALE) +
+    gridPathsTogether(wheels, cellSize)
+  )
+}
+
+/** The CSS that puts the wagon on the hills: between the same x's as the sun or moon rises and sets at. */
+function wagonPositionStyle(step: number): string {
+  const wide = wagonPoint(step, WIDE_ARC_LEFT_X, WIDE_ARC_RIGHT_X)
+  const tall = wagonPoint(step, TALL_ARC_LEFT_X, TALL_ARC_RIGHT_X)
+  return (
+    `.wagon { transform: translate(${wide.x}px, ${wide.y}px) } ` +
+    `@media (max-aspect-ratio: 3/4) { .wagon { transform: translate(${tall.x}px, ${tall.y}px) } }`
+  )
+}
+
 /** The sun's rays: how many, and for the long and short ones, how far out they sit and how big they are (in fine pixels). */
 const SUN_RAY_COUNT = 16
 const SUN_LONG_RAY = { distanceFinePixels: 22, sizeFinePixels: 4 }
@@ -1737,13 +1855,17 @@ export const WEEKLY_PERCENT_UNKNOWN = 50
 /**
  * The finished SVG document for a season's backdrop, with its sun or moon
  * placed on the arc for the share of the week's usage limit already used, and
- * its cat in the given pose.
+ * its cat in the given pose. The wagon stands at the given step of the week,
+ * or is left out when that is not known.
  */
-export function sceneFor(season: Season, weeklyPercent: number | undefined, catPose: CatPose = 'standing'): string {
+export function sceneFor(season: Season, weeklyPercent: number | undefined, catPose: CatPose = 'standing', wagonStep?: number): string {
+  const wagonStyle = wagonStep === undefined ? '' : wagonPositionStyle(wagonStep)
+  const wagon = wagonStep === undefined ? '' : `<g class="wagon">${wagonDrawing(wagonStep)}</g>`
   const positionStyle = arcPositionStyle(weeklyPercent ?? WEEKLY_PERCENT_UNKNOWN)
   const scene = SEASON_SCENE_TEMPLATES[season]
-    .replace(SKY_BODY_STYLE_SLOT, positionStyle + CAT_POSE_STYLES[catPose])
+    .replace(SKY_BODY_STYLE_SLOT, positionStyle + wagonStyle + CAT_POSE_STYLES[catPose])
     .replace(SKY_BODY_SLOT, `<g class="sky-body">${SKY_BODIES[season]}</g>`)
+    .replace(WAGON_SLOT, wagon)
     .replace(CAT_SLOT, CAT_DRAWINGS[catPose](catPalette(season)))
   return withoutMotion(scene)
 }
