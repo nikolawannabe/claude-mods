@@ -5,14 +5,15 @@
  * Checks that the context fill picks the right season, that every season's
  * colors are ones Desktop will paint, and that every scene stays under the
  * engine's size limit with nothing it refuses, and that the sun or moon
- * follows the weekly usage from rising to setting.
+ * follows the weekly usage from rising to setting, and the cat's pose follows
+ * the five-hour usage.
  */
 import { describe, expect, test } from 'claude-code/testing'
 
 import { checkColors } from './make-colors.js'
 import { SEASONS, SEASON_COLORS, SEASON_COLOR_PROBLEMS } from './palettes.js'
-import { demoSeasonForPercent, seasonForPercent, weeklyPercentFrom } from './register.js'
-import { SPRITES, arcPoint, doubledRows, sceneFor } from './scenes.js'
+import { catPoseFrom, demoSeasonForPercent, seasonForPercent, weeklyPercentFrom } from './register.js'
+import { CAT_POSES, SPRITES, arcPoint, catPoseForPercent, doubledRows, sceneFor } from './scenes.js'
 
 /** The engine's limit on one Svg's source, in characters. */
 const SCENE_SIZE_LIMIT = 131072
@@ -67,6 +68,34 @@ describe('sun and moon over the week', () => {
   })
 })
 
+describe('cat over the five-hour limit', () => {
+  test('quarters of the limit map to the four poses', async () => {
+    expect(catPoseForPercent(undefined)).toBe('standing')
+    expect(catPoseForPercent(0)).toBe('standing')
+    expect(catPoseForPercent(24.9)).toBe('standing')
+    expect(catPoseForPercent(25)).toBe('twitching')
+    expect(catPoseForPercent(49.9)).toBe('twitching')
+    expect(catPoseForPercent(50)).toBe('tired')
+    expect(catPoseForPercent(74.9)).toBe('tired')
+    expect(catPoseForPercent(75)).toBe('asleep')
+    expect(catPoseForPercent(100)).toBe('asleep')
+  })
+
+  test('reads the five-hour window and ignores the weekly one', async () => {
+    expect(catPoseFrom([])).toBe('standing')
+    expect(catPoseFrom([{ kind: 'seven_day', percentUsed: 90 }])).toBe('standing')
+    expect(catPoseFrom([{ kind: 'seven_day', percentUsed: 5 }, { kind: 'five_hour', percentUsed: 60 }])).toBe('tired')
+  })
+
+  test('each pose is drawn differently, and the slot is always filled', async () => {
+    for (const season of SEASONS) {
+      const scenes = CAT_POSES.map(catPose => sceneFor(season, 50, catPose))
+      expect(new Set(scenes).size).toBe(CAT_POSES.length)
+      expect(scenes.some(scene => scene.includes('cat-slot'))).toBe(false)
+    }
+  })
+})
+
 describe('twice the detail', () => {
   test('doubling makes each pixel four and rounds the corners', async () => {
     const doubled = doubledRows(['xx', 'x.'])
@@ -111,12 +140,14 @@ describe('season looks', () => {
       }
     })
 
-    test(`${season} scene fits and holds nothing refused, all week`, async () => {
+    test(`${season} scene fits and holds nothing refused, all week and in every cat pose`, async () => {
       for (const weeklyPercent of WEEKLY_SAMPLES) {
-        const scene = sceneFor(season, weeklyPercent)
-        expect(scene.length < SCENE_SIZE_LIMIT).toBe(true)
-        for (const markup of REFUSED_MARKUP) {
-          expect(scene.includes(markup)).toBe(false)
+        for (const catPose of CAT_POSES) {
+          const scene = sceneFor(season, weeklyPercent, catPose)
+          expect(scene.length < SCENE_SIZE_LIMIT).toBe(true)
+          for (const markup of REFUSED_MARKUP) {
+            expect(scene.includes(markup)).toBe(false)
+          }
         }
       }
     })

@@ -26,7 +26,8 @@
  * scene into its night version.
  *
  * The sun or moon is not part of the fixed scene: sceneFor() places it on an
- * arc across the sky by the share of the week's usage limit used.
+ * arc across the sky by the share of the week's usage limit used. The cat is
+ * not fixed either: its pose follows the five-hour usage limit.
  */
 import type { Season } from './palettes.js'
 
@@ -269,26 +270,127 @@ const SCARECROW_SPRITE = [
 const BUTTERFLY_SPRITE = ['ww.ww', 'wwkww', '.wkw.']
 
 /**
- * A tabby cat sitting in the grass, facing out, its tail curled up on the right:
+ * The tabby cat's sprites, one set per pose. In all of them:
  * o fur, O tabby stripes, w cream muzzle, chest and paws, p pink ears, nose and cheeks,
- * e eyes, k mouth, c collar (or, in winter, scarf), b bell.
+ * e eyes, k mouth or shut eyes, c collar (or, in winter, scarf), b bell.
  */
-const CAT_SPRITE = [
+
+/** Sitting up and alert, facing out. The tail is drawn apart (CAT_TAIL_REST_SPRITE), so it can twitch. */
+const CAT_SITTING_SPRITE = [
+  '.o.......o..',
+  '.oo.....oo..',
+  '.opo...opo..',
+  'oooOoOoOooo.',
+  'ooeoooooeoo.',
+  'opoowpwoopo.',
+  'ooookwkoooo.',
+  '.ooooooooo..',
+  '..cccbccc...',
+  '.oowwwwwoo..',
+  'ooOwwwwwOoo.',
+  'ooOwwwwwOoo.',
+  'oooowwwoooo.',
+  'oooowwwooooo',
+  '.ooowwowooo.',
+]
+
+/** The sitting cat's tail, at rest and flicked out. Both start behind the cat's right hip. */
+const CAT_TAIL_REST_SPRITE = [
+  '....oO',
+  '....oo',
+  '...oo.',
+  '..oo..',
+  'oooo..',
+  'ooo...',
+]
+const CAT_TAIL_FLICK_SPRITE = [
+  '......',
+  '......',
+  '....oO',
+  '..oooo',
+  'oooo..',
+  'ooo...',
+]
+
+/**
+ * Slouched and tired. Its tail (CAT_TAIL_CURLED_SPRITE) and heavy eyes
+ * (CAT_HEAVY_EYES_FINE_SPRITE) are drawn over it.
+ */
+const CAT_TIRED_SPRITE = [
+  '.o.......o....',
+  '.oo.....oo....',
+  '.opo...opo....',
+  'oooOoOoOooo...',
+  'ooooooooooo...',
+  'opoowpwoopo...',
+  'ooookwkoooo...',
+  '.ooooooooo....',
+  '.occcbcccoo...',
+  'ooOwwwwwOooo..',
+  'oooowwwoooooo.',
+  'oooowwwoooooo.',
+  'oooowwwoooooo.',
+  '.oowwowwoooo..',
+]
+
+/** The tired cat's tail, curled from its right hip round the front of its feet. */
+const CAT_TAIL_CURLED_SPRITE = [
+  '..........oo',
+  '.........ooo',
+  'OOooooooooo.',
+  '.OOooooooo..',
+]
+/** How far right of the tired cat's left edge its curled tail starts, in art pixels. */
+const CAT_TAIL_CURLED_LEFT_PIXELS = 2
+
+/** The tired cat's half-shut eyes, on the fine grid: a stripe-colored lid over a drooping dark slit, once for each eye. */
+const CAT_HEAVY_EYES_FINE_SPRITE = [
+  'OOOO........OOOO',
+  'kkkk........kkkk',
+  '.kk..........kk.',
+]
+/** Where the heavy eyes' top-left corner goes on the tired sprite, in fine pixels. */
+const CAT_HEAVY_EYES_FINE_LEFT = 3
+const CAT_HEAVY_EYES_FINE_TOP = 8
+
+/** Flat on the ground asleep, head on the left and tail trailing out on the right. Its shut eyes are drawn over it. */
+const CAT_ASLEEP_SPRITE = [
+  '.o.......o............',
+  '.oo.....oo............',
+  '.opo...opo.oOooOo.....',
+  'oooOoOoOooooOooOooo...',
+  'oooooooooooooooOoooo..',
+  'opoowpwoopocooooooooo.',
+  'ooookwkoooocwoooooooo.',
+  '.wwooooooowwwwwoooooOO',
+]
+
+/** The sleeping cat's shut eyes, on the fine grid: a small downward curve for each. */
+const CAT_SHUT_EYES_FINE_SPRITE = [
+  'k..k........k..k',
+  '.kk..........kk.',
+]
+/** Where the shut eyes' top-left corner goes on the sleeping sprite, in fine pixels. */
+const CAT_SHUT_EYES_FINE_LEFT = 3
+const CAT_SHUT_EYES_FINE_TOP = 8
+
+/** Standing and alert, nearly face-on, tail up on the right. Its far hind leg is stripe-colored and a little shorter. */
+const CAT_STANDING_SPRITE = [
   '.o.......o......',
-  '.oo.....oo......',
-  '.opo...opo......',
-  'oooOoOoOooo.....',
-  'ooeoooooeoo.....',
-  'opoowpwoopo.....',
-  'ooookwkoooo.....',
-  '.ooooooooo......',
-  '..cccbccc.......',
-  '.oowwwwwoo....oo',
-  'ooOwwwwwOoo...o.',
-  'ooOwwwwwOoo..oo.',
-  'oooowwwoooo.oo..',
-  'oooowwwooooooo..',
-  '.ooowwowwooo....',
+  '.oo.....oo....oo',
+  '.opo...opo...oo.',
+  'oooOoOoOooo..oo.',
+  'ooeoooooeoo..oo.',
+  'opoowpwoopo..oo.',
+  'ooookwkoooo.ooo.',
+  '.oooooooooOoOoo.',
+  '..cccbcccooOooo.',
+  '..owwwwwooooooo.',
+  '..owwwwwooooooo.',
+  '..oowwwooooooo..',
+  '..ooo.ooo.OOoo..',
+  '..ooo.ooo.OOoo..',
+  '..www.www...ww..',
 ]
 
 /** A sunflower: y petals, c seed center, g stem and leaves. */
@@ -344,7 +446,9 @@ const GRASS_TUFT_FINE_SPRITE = ['.t...t.', '.t.t.t.', 't.tt.t.']
 /** Every sprite by name, so the tests can check that each one's rows are the same width. */
 export const SPRITES: Record<string, string[]> = {
   SUN_SPRITE, MOON_SPRITE, CLOUD_SPRITE, TREE_SPRITE, PINE_SPRITE, HOUSE_SPRITE, HOUSE_WINDOW_SPRITE,
-  FENCE_SPRITE, SNOWMAN_SPRITE, CHICK_SPRITE, HEN_SPRITE, SCARECROW_SPRITE, BUTTERFLY_SPRITE, CAT_SPRITE,
+  FENCE_SPRITE, SNOWMAN_SPRITE, CHICK_SPRITE, HEN_SPRITE, SCARECROW_SPRITE, BUTTERFLY_SPRITE,
+  CAT_SITTING_SPRITE, CAT_TAIL_REST_SPRITE, CAT_TAIL_FLICK_SPRITE, CAT_TIRED_SPRITE, CAT_TAIL_CURLED_SPRITE,
+  CAT_HEAVY_EYES_FINE_SPRITE, CAT_ASLEEP_SPRITE, CAT_SHUT_EYES_FINE_SPRITE, CAT_STANDING_SPRITE,
   SUNFLOWER_SPRITE, SPROUT_SPRITE, PUMPKIN_SPRITE, MUSHROOM_SPRITE, STAR_SPRITE,
   PETAL_FINE_SPRITE, LEAF_FINE_SPRITE, FIREFLY_FINE_SPRITE, GRASS_TUFT_FINE_SPRITE,
 }
@@ -1048,17 +1152,125 @@ function housePalette(roofClass: string, roofEdgeClass: string): SpritePalette {
   return { r: roofClass, R: roofEdgeClass, c: 'chimney', w: 'wall', W: 'wall-shade', y: 'window', D: 'door', k: 'eye' }
 }
 
-/** Where the cat sits in every season: near the right edge of the field, in front of the fence, clear of the words in the middle. */
-const CAT_CENTER_X = 1510
-const CAT_FEET_Y = FIELD_FEET_Y + 56
-const CAT_SCALE = 1
+/**
+ * Where the cat goes in a scene. sceneFor() replaces this empty group with
+ * the cat in its current pose.
+ */
+const CAT_SLOT = '<g id="cat-slot"/>'
 
-/** The cat sitting at its spot, wearing a collar (or scarf) in the given color class. */
-function cat(collarClass: string): string {
-  const catPalette: SpritePalette = {
-    o: 'cat', O: 'cat-stripe', w: 'cat-cream', p: 'cat-pink', e: 'eye', k: 'eye', c: collarClass, b: 'cat-bell',
+/** The collar (or scarf) color class the cat wears in each season. */
+const CAT_COLLARS: Record<Season, string> = {
+  spring: 'collar-spring',
+  summer: 'collar-summer',
+  fall: 'collar-fall',
+  winter: 'scarf',
+}
+
+/** What the cat does as the five-hour usage limit fills, from fresh to nearly used up. */
+export const CAT_POSES = ['standing', 'twitching', 'tired', 'asleep'] as const
+export type CatPose = (typeof CAT_POSES)[number]
+
+/** How many percent of the five-hour limit each pose lasts. */
+const PERCENT_PER_CAT_POSE = 25
+
+/** The cat's pose for the share of the five-hour limit used. With no reading yet, it stands as if the limit were fresh. */
+export function catPoseForPercent(fiveHourPercent: number | undefined): CatPose {
+  const poseIndex = Math.floor((fiveHourPercent ?? 0) / PERCENT_PER_CAT_POSE)
+  return CAT_POSES[Math.min(Math.max(poseIndex, 0), CAT_POSES.length - 1)] ?? 'asleep'
+}
+
+/** Where the cat is in every season: near the right edge of the field, in front of the fence, clear of the words in the middle. */
+const CAT_SITTING_LEFT_X = 1446
+const CAT_LONG_POSE_CENTER_X = 1460
+const CAT_FEET_Y = FIELD_FEET_Y + 56
+
+/** The sitting cat's tail: how far right of the cat's left edge and above its feet it starts, in art pixels. */
+const CAT_TAIL_LEFT_PIXELS = 10
+const CAT_TAIL_RAISED_PIXELS = 1
+
+/** Each pose's animation. Only the shown pose's goes in a scene, to keep it small. */
+const CAT_POSE_STYLES: Record<CatPose, string> = {
+  standing: '',
+  twitching:
+    `@keyframes tail-rest{0%,64%,76%,88%{opacity:1}58%,70%,82%{opacity:0}}` +
+    `@keyframes tail-flick{0%,64%,76%,88%{opacity:0}58%,70%,82%{opacity:1}}` +
+    `.tail-rest{animation:tail-rest 5s steps(1) infinite}` +
+    `.tail-flick{opacity:0;animation:tail-flick 5s steps(1) infinite}`,
+  tired: '',
+  asleep:
+    `@keyframes breathe{from{transform:scaleY(1)}to{transform:scaleY(0.94)}}` +
+    `.cat-place{transform:translateY(${CAT_FEET_Y}px)}` +
+    `.breathe{animation:breathe 3s steps(4) infinite alternate}`,
+}
+
+/** The colors of the cat's sprites, with the season's collar (or scarf). */
+function catPalette(season: Season): SpritePalette {
+  return {
+    o: 'cat', O: 'cat-stripe', w: 'cat-cream', p: 'cat-pink', e: 'eye', k: 'eye', c: CAT_COLLARS[season], b: 'cat-bell',
   }
-  return standing(CAT_SPRITE, catPalette, CAT_CENTER_X, CAT_FEET_Y, CAT_SCALE)
+}
+
+/** The cat standing still. */
+function standingCat(palette: SpritePalette): string {
+  return standing(CAT_STANDING_SPRITE, palette, CAT_LONG_POSE_CENTER_X, CAT_FEET_Y)
+}
+
+/** The cat sitting up, its tail twitching behind it. */
+function twitchingCat(palette: SpritePalette): string {
+  const tailSprite = (rows: string[]) =>
+    pixelSprite(
+      rows,
+      palette,
+      CAT_SITTING_LEFT_X + CAT_TAIL_LEFT_PIXELS * PIXEL,
+      CAT_FEET_Y - CAT_TAIL_RAISED_PIXELS * PIXEL - spriteSize(rows).height,
+    )
+  return (
+    `<g class="tail-rest">${tailSprite(CAT_TAIL_REST_SPRITE)}</g>` +
+    `<g class="tail-flick">${tailSprite(CAT_TAIL_FLICK_SPRITE)}</g>` +
+    pixelSprite(CAT_SITTING_SPRITE, palette, CAT_SITTING_LEFT_X, CAT_FEET_Y - spriteSize(CAT_SITTING_SPRITE).height)
+  )
+}
+
+/** The cat slouched, heavy-eyed, its tail curled round its feet. */
+function tiredCat(palette: SpritePalette): string {
+  const top = CAT_FEET_Y - spriteSize(CAT_TIRED_SPRITE).height
+  return (
+    pixelSprite(CAT_TIRED_SPRITE, palette, CAT_SITTING_LEFT_X, top) +
+    pixelSprite(
+      CAT_TAIL_CURLED_SPRITE,
+      palette,
+      CAT_SITTING_LEFT_X + CAT_TAIL_CURLED_LEFT_PIXELS * PIXEL,
+      CAT_FEET_Y - spriteSize(CAT_TAIL_CURLED_SPRITE).height,
+    ) +
+    gridPaths(
+      CAT_HEAVY_EYES_FINE_SPRITE,
+      palette,
+      CAT_SITTING_LEFT_X + CAT_HEAVY_EYES_FINE_LEFT * FINE_PIXEL,
+      top + CAT_HEAVY_EYES_FINE_TOP * FINE_PIXEL,
+      FINE_PIXEL,
+    )
+  )
+}
+
+/** The cat flat asleep, breathing slowly. Its feet are drawn at y 0 so that it breathes up from the ground. */
+function sleepingCat(palette: SpritePalette): string {
+  const size = spriteSize(CAT_ASLEEP_SPRITE)
+  const eyes = gridPaths(
+    CAT_SHUT_EYES_FINE_SPRITE,
+    palette,
+    CAT_LONG_POSE_CENTER_X - size.width / 2 + CAT_SHUT_EYES_FINE_LEFT * FINE_PIXEL,
+    -size.height + CAT_SHUT_EYES_FINE_TOP * FINE_PIXEL,
+    FINE_PIXEL,
+  )
+  return `<g class="cat-place"><g class="breathe">${standing(CAT_ASLEEP_SPRITE, palette, CAT_LONG_POSE_CENTER_X, 0)}${eyes}</g></g>`
+}
+
+/** How each pose is drawn. */
+const CAT_DRAWINGS: Record<CatPose, (palette: SpritePalette) => string> = {
+  standing: standingCat,
+  twitching: twitchingCat,
+  tired: tiredCat,
+  asleep: sleepingCat,
 }
 
 /** Which column of the house sprite the chimney starts in, and how many smoke puffs rise from it. */
@@ -1182,7 +1394,7 @@ const SPRING_SCENE = svgDocument(
     clouds(5, 8) +
     ground(17) +
     rightEdge(
-      cat('collar-spring') +
+      CAT_SLOT +
         butterfly('wing-pink', 1200, 790, 9, 0) +
         butterfly('wing-yellow', 1460, 760, 11, 4),
     ) +
@@ -1264,7 +1476,7 @@ const SUMMER_SCENE = svgDocument(
         farmhouse('roof', 'roof-edge', 1380, FIELD_FEET_Y + 16, 1.5) +
         hopping(standing(HEN_SPRITE, HEN_PALETTE, 1170, FIELD_FEET_Y + 40, 1.5), 3.4, 0.5) +
         hopping(standing(HEN_SPRITE, HEN_PALETTE, 1090, FIELD_FEET_Y + 56, 1.3), 3.9, 2.1) +
-        cat('collar-summer'),
+        CAT_SLOT,
     ) +
     fireflies(53, 68),
 )
@@ -1338,7 +1550,7 @@ const FALL_SCENE = svgDocument(
     rightEdge(
       standing(TREE_SPRITE, AUTUMN_TREE_PALETTE, 1200, FIELD_FEET_Y - 4, 1.1) +
         standing(TREE_SPRITE, AUTUMN_TREE_PALETTE, 1410, FIELD_FEET_Y + 20, 1.6) +
-        cat('collar-fall'),
+        CAT_SLOT,
     ) +
     fallingParticles({
       seed: 83,
@@ -1393,7 +1605,7 @@ const WINTER_SCENE = svgDocument(
         standing(PINE_SPRITE, PINE_PALETTE, 1590, FIELD_FEET_Y - 6, 1.3) +
         farmhouse('snow-roof', 'snow-roof-edge', 1330, FIELD_FEET_Y + 16, 1.5) +
         standing(PINE_SPRITE, PINE_PALETTE, 1530, FIELD_FEET_Y + 20, 1.8) +
-        cat('scarf'),
+        CAT_SLOT,
     ) +
     fallingParticles({
       seed: 97,
@@ -1497,13 +1709,15 @@ export const WEEKLY_PERCENT_UNKNOWN = 50
 
 /**
  * The finished SVG document for a season's backdrop, with its sun or moon
- * placed on the arc for the share of the week's usage limit already used.
+ * placed on the arc for the share of the week's usage limit already used, and
+ * its cat in the given pose.
  */
-export function sceneFor(season: Season, weeklyPercent: number | undefined): string {
+export function sceneFor(season: Season, weeklyPercent: number | undefined, catPose: CatPose = 'standing'): string {
   const positionStyle = arcPositionStyle(weeklyPercent ?? WEEKLY_PERCENT_UNKNOWN)
   return SEASON_SCENE_TEMPLATES[season]
-    .replace(SKY_BODY_STYLE_SLOT, positionStyle)
+    .replace(SKY_BODY_STYLE_SLOT, positionStyle + CAT_POSE_STYLES[catPose])
     .replace(SKY_BODY_SLOT, `<g class="sky-body">${SKY_BODIES[season]}</g>`)
+    .replace(CAT_SLOT, CAT_DRAWINGS[catPose](catPalette(season)))
 }
 
 /** What each scene shows, for a reader who cannot see it. */
@@ -1512,4 +1726,12 @@ export const SEASON_DESCRIPTIONS: Record<Season, string> = {
   summer: 'A pixel-art summer farm: a red-roofed farmhouse under an apple tree, an orange tabby cat, two hens, sunflowers, crop rows and fireflies',
   fall: 'A pixel-art autumn farm: orange trees dropping leaves, an orange tabby cat, a scarecrow, pumpkins and spotted mushrooms',
   winter: 'A pixel-art winter farm: snowy pines, a snowed-in farmhouse with a lit window, an orange tabby cat in a red scarf, two snowmen and falling snow',
+}
+
+/** What the cat is doing in each pose, for a reader who cannot see it. */
+export const CAT_POSE_DESCRIPTIONS: Record<CatPose, string> = {
+  standing: 'The cat is standing.',
+  twitching: 'The cat is sitting with a twitching tail.',
+  tired: 'The cat is sitting with its tail curled, looking tired.',
+  asleep: 'The cat is flat asleep.',
 }

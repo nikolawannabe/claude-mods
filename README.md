@@ -4,7 +4,7 @@ Themes for the Claude desktop app, kept as a plugin marketplace named `case-mods
 
 | Mod | What it does |
 |---|---|
-| `seasons/` | **The one to install.** A pixel-art farm backdrop. The season, app colors and message panels follow how full the context window is. The sun or moon follows the weekly usage limit. |
+| `seasons/` | **The one to install.** A pixel-art farm backdrop. The season, app colors and message panels follow how full the context window is. The sun or moon follows the weekly usage limit. The cat follows the five-hour usage limit. |
 | `seasons-clear/` | A variant with no sky, hills or field grass. The empty space shows the theme's own color, not the desktop. |
 
 Install only one of the two. Both set the theme, so they would fight over it.
@@ -21,6 +21,15 @@ much was used in each picture. In the app, the scene moves.
 | **Summer**<br>40% used | ![Summer by day: sunflowers, hens, a red-roofed farmhouse and an orange cat, with a smiling sun](pictures/summer-day.png) | ![Summer by night: sunflowers, hens, a red-roofed farmhouse and an orange cat, with a moon-like sun](pictures/summer-night.png) |
 | **Fall**<br>60% used | ![Fall by day: pumpkins, a scarecrow, orange trees and an orange cat, with a smiling sun](pictures/fall-day.png) | ![Fall by night: pumpkins, a scarecrow, orange trees and an orange cat, with a moon-like sun](pictures/fall-night.png) |
 | **Winter**<br>80% used | ![Winter by day: snowy pines, snowmen, a farmhouse and an orange cat, with a sleepy moon](pictures/winter-day.png) | ![Winter by night: snowy pines, snowmen, a farmhouse and an orange cat, with a sleepy moon](pictures/winter-night.png) |
+
+The cat gets sleepier as the five-hour limit is used up:
+
+| Five-hour limit used | What the cat does | Picture |
+|---|---|---|
+| under 25% | stands | ![An orange cat standing, tail up](pictures/cat-standing.png) |
+| 25% to just under 50% | sits with a twitching tail | ![An orange cat sitting, its tail flicked out](pictures/cat-twitching.png) |
+| 50% to just under 75% | sits with its tail curled, looking tired | ![A heavy-eyed orange cat sitting, its tail curled round its feet](pictures/cat-tired.png) |
+| 75% and up | sleeps flat on the ground | ![An orange cat asleep on the grass](pictures/cat-asleep.png) |
 
 ## Install
 
@@ -97,7 +106,7 @@ claude plugin uninstall seasons@case-mods
 
 | File in `seasons/hooks/` | What it holds |
 |---|---|
-| `register.tsx` | When seasons change, and the sun and moon. `IS_DEMO_MODE` makes seasons change fast for a demo; it is off. |
+| `register.tsx` | When seasons change, and when the sun, moon and cat change. `IS_DEMO_MODE` makes seasons change fast for a demo; it is off. |
 | `palettes.ts` | Each season's colors, for light and dark mode. |
 | `scenes.ts` | The pixel art and its animation. |
 | `style.ts` | The message panels. |
@@ -111,8 +120,8 @@ claude plugin uninstall seasons@case-mods
 | 50% to just under 75% | fall |
 | 75% and up | winter |
 
-Each scene must stay under 131,072 characters. Summer is close to that (about 126,000 on
-2026-11-28). Backdrops cannot hold picture files, only vector shapes.
+Each scene must stay under 131,072 characters. Summer is close to that (about 127,300 with
+the twitching cat on 2026-12-02). Backdrops cannot hold picture files, only vector shapes.
 
 After a change, run both checks:
 

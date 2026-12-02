@@ -13,13 +13,17 @@
  * and sets at the right horizon as the week's limit runs out. When the
  * weekly window resets, it rises again.
  *
+ * The cat follows the five-hour usage limit: it stands while under 25% is
+ * used, sits with a twitching tail from 25%, sits looking tired with its tail
+ * curled from 50%, and is flat asleep from 75%.
+ *
  * Loaded by the engine through hooks/hooks.json; nothing to run by hand.
  * Checks: `claude plugin validate <mod folder>` and `claude plugin test <mod folder>`.
  */
 import type { EngineInterface, Register, SessionRateLimit, ThemeSetArgs } from 'claude-code'
 
 import { SEASONS, SEASON_COLORS, SEASON_COLOR_PROBLEMS, type Season } from './palettes.js'
-import { SEASON_DESCRIPTIONS, sceneFor } from './scenes.js'
+import { CAT_POSE_DESCRIPTIONS, SEASON_DESCRIPTIONS, catPoseForPercent, sceneFor, type CatPose } from './scenes.js'
 import { PIXEL_PANEL_STYLE } from './style.js'
 
 /** This mod's name, as plugin.json gives it; the backdrop hook answers only for its own scene. */
@@ -87,6 +91,17 @@ export function weeklyPercentFrom(rateLimits: readonly SessionRateLimit[]): numb
   return weeklyWindow === undefined ? undefined : Math.round(weeklyWindow.percentUsed)
 }
 
+/** The rate-limit window that measures the last five hours' usage. */
+const FIVE_HOUR_WINDOW_KIND = 'five_hour'
+
+/** The cat's pose for the current five-hour usage. */
+export function catPoseFrom(rateLimits: readonly SessionRateLimit[]): CatPose {
+  return catPoseForPercent(rateLimits.find(window => window.kind === FIVE_HOUR_WINDOW_KIND)?.percentUsed)
+}
+
+/** The pose the cat is drawn in; starts over when the mod reloads, and session.start sets it again. */
+let shownCatPose: CatPose = 'standing'
+
 /** The weekly percent the sun or moon is drawn at; starts over when the mod reloads. */
 let shownWeeklyPercent: number | undefined
 
@@ -133,6 +148,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const usage = await $.session.usage()
     shownWeeklyPercent = weeklyPercentFrom(usage.rateLimits)
+    shownCatPose = catPoseFrom(usage.rateLimits)
     await showSeason($, activeSeasonForPercent(usage.context.percent))
     return next(e)
   })
@@ -146,11 +162,13 @@ export const register: Register = on => {
         $.ui.toast(SEASON_ARRIVALS[season])
       }
     }
-    // When the weekly usage moves a whole point, move the sun or moon along its arc.
+    // When the weekly usage moves a whole point, move the sun or moon along its arc; when the five-hour usage calls for it, change the cat's pose.
     if (e.changed.includes('rateLimits')) {
       const weeklyPercent = weeklyPercentFrom(e.rateLimits)
-      if (weeklyPercent !== shownWeeklyPercent) {
+      const catPose = catPoseFrom(e.rateLimits)
+      if (weeklyPercent !== shownWeeklyPercent || catPose !== shownCatPose) {
         shownWeeklyPercent = weeklyPercent
+        shownCatPose = catPose
         $.ui.invalidate('ui.render')
       }
     }
@@ -167,6 +185,7 @@ export const register: Register = on => {
     }
     const season = (SEASONS as readonly string[]).includes(e.props.scene) ? (e.props.scene as Season) : 'spring'
     const { Svg } = $.ui.resolve(e)
-    return <Svg source={sceneFor(season, shownWeeklyPercent)} alt={SEASON_DESCRIPTIONS[season]} isInteractive />
+    const description = `${SEASON_DESCRIPTIONS[season]}. ${CAT_POSE_DESCRIPTIONS[shownCatPose]}`
+    return <Svg source={sceneFor(season, shownWeeklyPercent, shownCatPose)} alt={description} isInteractive />
   })
 }
