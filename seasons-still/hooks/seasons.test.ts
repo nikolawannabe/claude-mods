@@ -12,8 +12,8 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import { checkColors } from './make-colors.js'
 import { SEASONS, SEASON_COLORS, SEASON_COLOR_PROBLEMS } from './palettes.js'
-import { catPoseFrom, demoSeasonForPercent, seasonForPercent, wagonStepAt, weeklyPercentFrom, weeklyResetFrom } from './register.js'
-import { CAT_POSES, SPRITES, WAGON_STEP_COUNT, arcPoint, catPoseForPercent, doubledRows, sceneFor, wagonPoint, withoutMotion } from './scenes.js'
+import { catPoseFrom, demoSeasonForPercent, seasonForPercent, balloonStepAt, weeklyPercentFrom, weeklyResetFrom } from './register.js'
+import { CAT_POSES, SPRITES, BALLOON_STEP_COUNT, arcPoint, catPoseForPercent, doubledRows, sceneFor, balloonPoint, withoutMotion } from './scenes.js'
 
 /** The engine's limit on one Svg's source, in characters. */
 const SCENE_SIZE_LIMIT = 131072
@@ -90,19 +90,19 @@ describe('no motion', () => {
   })
 })
 
-/** Wagon steps to check: no reset time, the reset, mid-week with its wheels each way, and the next reset. */
-const WAGON_SAMPLES = [undefined, 0, 180, 181, WAGON_STEP_COUNT]
+/** Balloon steps to check: no reset time, the reset, two steps mid-week, and the next reset. */
+const BALLOON_SAMPLES = [undefined, 0, 180, 181, BALLOON_STEP_COUNT]
 
-describe('wagon over the week', () => {
+describe('balloon over the week', () => {
   const resetMs = Date.parse('2026-12-08T10:00:00Z')
   const dayMs = 24 * 60 * 60 * 1000
 
   test('starts after one reset and arrives at the next', async () => {
-    expect(wagonStepAt(resetMs - 7 * dayMs, resetMs)).toBe(0)
-    expect(wagonStepAt(resetMs - 3.5 * dayMs, resetMs)).toBe(WAGON_STEP_COUNT / 2)
-    expect(wagonStepAt(resetMs, resetMs)).toBe(WAGON_STEP_COUNT)
-    expect(wagonStepAt(resetMs + dayMs, resetMs)).toBe(WAGON_STEP_COUNT)
-    expect(wagonStepAt(resetMs, undefined)).toBe(undefined)
+    expect(balloonStepAt(resetMs - 7 * dayMs, resetMs)).toBe(0)
+    expect(balloonStepAt(resetMs - 3.5 * dayMs, resetMs)).toBe(BALLOON_STEP_COUNT / 2)
+    expect(balloonStepAt(resetMs, resetMs)).toBe(BALLOON_STEP_COUNT)
+    expect(balloonStepAt(resetMs + dayMs, resetMs)).toBe(BALLOON_STEP_COUNT)
+    expect(balloonStepAt(resetMs, undefined)).toBe(undefined)
   })
 
   test('reads the weekly reset time and ignores the five-hour one', async () => {
@@ -114,21 +114,21 @@ describe('wagon over the week', () => {
   })
 
   test('starts and ends at the x where the sun or moon rises and sets', async () => {
-    expect(wagonPoint(0, 80, 1520).x).toBe(arcPoint(0, 80, 1520).x)
-    expect(wagonPoint(WAGON_STEP_COUNT, 80, 1520).x).toBe(arcPoint(100, 80, 1520).x)
+    expect(balloonPoint(0, 80, 1520).x).toBe(arcPoint(0, 80, 1520).x)
+    expect(balloonPoint(BALLOON_STEP_COUNT, 80, 1520).x).toBe(arcPoint(100, 80, 1520).x)
   })
 
   test('always moves forward', async () => {
-    for (let step = 1; step <= WAGON_STEP_COUNT; step++) {
-      expect(wagonPoint(step, 80, 1520).x > wagonPoint(step - 1, 80, 1520).x).toBe(true)
+    for (let step = 1; step <= BALLOON_STEP_COUNT; step++) {
+      expect(balloonPoint(step, 80, 1520).x > balloonPoint(step - 1, 80, 1520).x).toBe(true)
     }
   })
 
   test('is drawn when the step is known and left out when it is not', async () => {
     for (const season of SEASONS) {
-      expect(sceneFor(season, 50, 'standing', 180).includes('class="wagon"')).toBe(true)
-      expect(sceneFor(season, 50, 'standing', undefined).includes('wagon"')).toBe(false)
-      expect(sceneFor(season, 50, 'standing', 180).includes('wagon-slot')).toBe(false)
+      expect(sceneFor(season, 50, 'standing', 180).includes('class="balloon"')).toBe(true)
+      expect(sceneFor(season, 50, 'standing', undefined).includes('balloon"')).toBe(false)
+      expect(sceneFor(season, 50, 'standing', 180).includes('balloon-slot')).toBe(false)
     }
   })
 })
@@ -208,8 +208,8 @@ describe('season looks', () => {
     test(`${season} scene fits and holds nothing refused, all week and in every cat pose`, async () => {
       for (const weeklyPercent of WEEKLY_SAMPLES) {
         for (const catPose of CAT_POSES) {
-          for (const wagonStep of WAGON_SAMPLES) {
-            const scene = sceneFor(season, weeklyPercent, catPose, wagonStep)
+          for (const balloonStep of BALLOON_SAMPLES) {
+            const scene = sceneFor(season, weeklyPercent, catPose, balloonStep)
             expect(scene.length < SCENE_SIZE_LIMIT).toBe(true)
             for (const markup of REFUSED_MARKUP) {
               expect(scene.includes(markup)).toBe(false)

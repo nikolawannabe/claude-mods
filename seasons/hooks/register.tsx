@@ -17,7 +17,7 @@
  * used, sits with a twitching tail from 25%, sits looking tired with its tail
  * curled from 50%, and is flat asleep from 75%.
  *
- * A tiny wagon on the far hills shows how much of the week has gone by: it is at
+ * A tiny hot air balloon over the far hills shows how much of the week has gone by: it is at
  * the left after a weekly reset and at the right at the next one. It is left
  * out while the reset time is not known.
  *
@@ -27,7 +27,7 @@
 import type { EngineInterface, Register, SessionRateLimit, ThemeSetArgs } from 'claude-code'
 
 import { SEASONS, SEASON_COLORS, SEASON_COLOR_PROBLEMS, type Season } from './palettes.js'
-import { CAT_POSE_DESCRIPTIONS, SEASON_DESCRIPTIONS, catPoseForPercent, sceneFor, wagonStepFor, type CatPose } from './scenes.js'
+import { CAT_POSE_DESCRIPTIONS, SEASON_DESCRIPTIONS, catPoseForPercent, sceneFor, balloonStepFor, type CatPose } from './scenes.js'
 import { PIXEL_PANEL_STYLE } from './style.js'
 
 /** This mod's name, as plugin.json gives it; the backdrop hook answers only for its own scene. */
@@ -95,9 +95,9 @@ export function weeklyPercentFrom(rateLimits: readonly SessionRateLimit[]): numb
   return weeklyWindow === undefined ? undefined : Math.round(weeklyWindow.percentUsed)
 }
 
-/** The length of the weekly window, and how often to check whether the wagon should move, in milliseconds. */
+/** The length of the weekly window, and how often to check whether the balloon should move, in milliseconds. */
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
-const WAGON_CHECK_MS = 10 * 60 * 1000
+const BALLOON_CHECK_MS = 10 * 60 * 1000
 
 /** When the weekly window resets, in milliseconds, or undefined when that is not known. */
 export function weeklyResetFrom(rateLimits: readonly SessionRateLimit[]): number | undefined {
@@ -106,23 +106,23 @@ export function weeklyResetFrom(rateLimits: readonly SessionRateLimit[]): number
   return Number.isNaN(resetMs) ? undefined : resetMs
 }
 
-/** The wagon's step at a moment, for a weekly reset time. */
-export function wagonStepAt(nowMs: number, resetMs: number | undefined): number | undefined {
-  return resetMs === undefined ? undefined : wagonStepFor(1 - (resetMs - nowMs) / WEEK_MS)
+/** The balloon's step at a moment, for a weekly reset time. */
+export function balloonStepAt(nowMs: number, resetMs: number | undefined): number | undefined {
+  return resetMs === undefined ? undefined : balloonStepFor(1 - (resetMs - nowMs) / WEEK_MS)
 }
 
-/** The last weekly reset time heard, and the step the wagon is drawn at; both start over when the mod reloads. */
+/** The last weekly reset time heard, and the step the balloon is drawn at; both start over when the mod reloads. */
 let weeklyResetMs: number | undefined
-let shownWagonStep: number | undefined
+let shownBalloonStep: number | undefined
 
-/** The timer that checks on the wagon, so that a second session.start replaces it. */
-let wagonTimer: { cancel: () => void } | undefined
+/** The timer that checks on the balloon, so that a second session.start replaces it. */
+let balloonTimer: { cancel: () => void } | undefined
 
-/** Works out the wagon's step for now. Says whether it changed. */
-async function moveWagon($: EngineInterface): Promise<boolean> {
-  const step = wagonStepAt(await $.clock.now(), weeklyResetMs)
-  const hasChanged = step !== shownWagonStep
-  shownWagonStep = step
+/** Works out the balloon's step for now. Says whether it changed. */
+async function moveBalloon($: EngineInterface): Promise<boolean> {
+  const step = balloonStepAt(await $.clock.now(), weeklyResetMs)
+  const hasChanged = step !== shownBalloonStep
+  shownBalloonStep = step
   return hasChanged
 }
 
@@ -185,11 +185,11 @@ export const register: Register = on => {
     shownWeeklyPercent = weeklyPercentFrom(usage.rateLimits)
     shownCatPose = catPoseFrom(usage.rateLimits)
     weeklyResetMs = weeklyResetFrom(usage.rateLimits)
-    await moveWagon($)
-    // Time passes even when nobody is chatting, so keep checking on the wagon.
-    wagonTimer?.cancel()
-    wagonTimer = $.clock.every(WAGON_CHECK_MS, async () => {
-      if (await moveWagon($)) {
+    await moveBalloon($)
+    // Time passes even when nobody is chatting, so keep checking on the balloon.
+    balloonTimer?.cancel()
+    balloonTimer = $.clock.every(BALLOON_CHECK_MS, async () => {
+      if (await moveBalloon($)) {
         $.ui.invalidate('ui.render')
       }
     })
@@ -207,13 +207,13 @@ export const register: Register = on => {
       }
     }
     // When the weekly usage moves a whole point, move the sun or moon along its arc; when the five-hour usage calls for it, change the cat's pose;
-    // when the reset time is heard, put the wagon in its place.
+    // when the reset time is heard, put the balloon in its place.
     if (e.changed.includes('rateLimits')) {
       const weeklyPercent = weeklyPercentFrom(e.rateLimits)
       const catPose = catPoseFrom(e.rateLimits)
       weeklyResetMs = weeklyResetFrom(e.rateLimits) ?? weeklyResetMs
-      const hasWagonMoved = await moveWagon($)
-      if (weeklyPercent !== shownWeeklyPercent || catPose !== shownCatPose || hasWagonMoved) {
+      const hasBalloonMoved = await moveBalloon($)
+      if (weeklyPercent !== shownWeeklyPercent || catPose !== shownCatPose || hasBalloonMoved) {
         shownWeeklyPercent = weeklyPercent
         shownCatPose = catPose
         $.ui.invalidate('ui.render')
@@ -233,6 +233,6 @@ export const register: Register = on => {
     const season = (SEASONS as readonly string[]).includes(e.props.scene) ? (e.props.scene as Season) : 'spring'
     const { Svg } = $.ui.resolve(e)
     const description = `${SEASON_DESCRIPTIONS[season]}. ${CAT_POSE_DESCRIPTIONS[shownCatPose]}`
-    return <Svg source={sceneFor(season, shownWeeklyPercent, shownCatPose, shownWagonStep)} alt={description} isInteractive />
+    return <Svg source={sceneFor(season, shownWeeklyPercent, shownCatPose, shownBalloonStep)} alt={description} isInteractive />
   })
 }

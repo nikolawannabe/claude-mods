@@ -10,7 +10,7 @@ The `seasons` theme is a pixel-art farm behind your chat. Four things in it tell
 |---|---|---|
 | **The season** | how full the context window is | spring, summer, fall, winter |
 | **The sun or moon** | how much of the weekly limit is used | rises on the left, is highest at half used, sets on the right |
-| **The wagon** | how much of the week has gone by | rolls left to right over the far hills until the weekly reset |
+| **The hot air balloon** | how much of the week has gone by | floats left to right over the far hills until the weekly reset |
 | **The cat** | how much of the five-hour limit is used | stands, sits with a twitching tail, looks tired, sleeps |
 
 ### The season: context window
@@ -27,14 +27,14 @@ The `seasons` theme is a pixel-art farm behind your chat. Four things in it tell
 It moves from left to right across the sky as the weekly limit is used up. Light mode shows a sun, and dark
 mode turns it pale like a moon. Winter always has a moon.
 
-### The wagon: time until the weekly reset
+### The hot air balloon: time until the weekly reset
 
-![A tiny covered wagon on a hill](pictures/wagon.png)
+![A tiny rainbow hot air balloon](pictures/balloon.png)
 
 It starts on the left after the weekly reset and reaches the right at the next one, between the same two
-points where the sun or moon rises and sets. If the sun or moon is ahead of the wagon, you are using the
-weekly limit faster than the week is going by. Trees and other scenery can hide the wagon for a while. It is
-left out when Claude has not said when the week resets.
+points where the sun or moon rises and sets. If the sun or moon is ahead of the balloon, you are using the
+weekly limit faster than the week is going by. The balloon floats in front of the sun or moon when they
+meet. It is left out when Claude has not said when the week resets.
 
 ### The cat: five-hour limit
 
@@ -49,21 +49,21 @@ left out when Claude has not said when the week resets.
 
 | Mod | What it does |
 |---|---|
-| `seasons/` | **The usual one to install.** A pixel-art farm backdrop with gentle motion. The season, app colors and message panels follow how full the context window is. The sun or moon follows the weekly usage limit. The wagon follows the time until the weekly reset. The cat follows the five-hour usage limit. |
+| `seasons/` | **The usual one to install.** A pixel-art farm backdrop with gentle motion. The season, app colors and message panels follow how full the context window is. The sun or moon follows the weekly usage limit. The balloon follows the time until the weekly reset. The cat follows the five-hour usage limit. |
 | `seasons-still/` | **For anyone who needs no motion.** The same farm, colors and four indicators as still pictures. |
 | `seasons-clear/` | A moving variant with no sky, hills or field grass. The empty space shows the theme's own color, not the desktop. |
 
 Install only one of the three. Each sets the theme, so they would fight over it.
 
 In `seasons-still`, nothing is animated, and no pop-up message appears when the season changes. The picture
-still changes at once, with no animation of its own, when the season, the sun or moon, the wagon or the
+still changes at once, with no animation of its own, when the season, the sun or moon, the balloon or the
 cat needs to change. The cat's second pose sits up without twitching its tail.
 
 ## Pictures
 
 These show the `seasons` backdrop by itself, without a chat on top. Light mode is day and dark mode is
 night. The sun or moon moves from left to right as the weekly limit is used up; the percentage is how
-much was used in each picture. The wagon is halfway through the week in all of them. In the app, the scene moves.
+much was used in each picture. The balloon is halfway through the week in all of them. In the app, the scene moves.
 
 | Season | Light mode | Dark mode |
 |---|---|---|
@@ -166,15 +166,15 @@ claude plugin uninstall seasons@case-mods
 
 | File in `seasons/hooks/` | What it holds |
 |---|---|
-| `register.tsx` | When seasons change, and when the sun, moon, wagon and cat change. `IS_DEMO_MODE` makes seasons change fast for a demo; it is off. |
+| `register.tsx` | When seasons change, and when the sun, moon, balloon and cat change. `IS_DEMO_MODE` makes seasons change fast for a demo; it is off. |
 | `palettes.ts` | Each season's colors, for light and dark mode. |
 | `scenes.ts` | The pixel art and its animation. |
 | `style.ts` | The message panels. |
 | `make-colors.js`, `make-colors.d.ts` | Copied from Anthropic's plugin-authoring skill. Do not edit. |
 | `seasons.test.ts` | The checks. |
 
-Each scene must stay under 131,072 characters. Summer is close to that (about 127,900 with
-the twitching cat and wagon on 2026-12-02). Backdrops cannot hold picture files, only vector shapes.
+Each scene must stay under 131,072 characters. Summer is close to that (about 129,500 with
+the twitching cat and balloon on 2026-12-02). Backdrops cannot hold picture files, only vector shapes.
 
 `seasons-still` has its own copy of these files. It takes the animation out in `withoutMotion()` in its
 `scenes.ts`. A change to `seasons` must be made there too.

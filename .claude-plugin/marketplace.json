@@ -7,7 +7,7 @@
     {
       "name": "seasons",
       "source": "./seasons",
-      "description": "A cozy pixel-art farm backdrop whose season, app colors and message panels follow how full the context window is; the sun or moon follows the week's usage, a wagon follows the time until the weekly reset, and the cat follows the five-hour usage."
+      "description": "A cozy pixel-art farm backdrop whose season, app colors and message panels follow how full the context window is; the sun or moon follows the week's usage, a hot air balloon follows the time until the weekly reset, and the cat follows the five-hour usage."
     },
     {
       "name": "seasons-still",

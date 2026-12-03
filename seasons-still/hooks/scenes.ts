@@ -32,8 +32,8 @@
  *
  * The sun or moon is not part of the fixed scene: sceneFor() places it on an
  * arc across the sky by the share of the week's usage limit used. The cat is
- * not fixed either: its pose follows the five-hour usage limit. A tiny wagon
- * rolls over the far hills as time passes toward the weekly reset.
+ * not fixed either: its pose follows the five-hour usage limit. A tiny hot
+ * air balloon floats over the far hills as time passes toward the weekly reset.
  */
 import type { Season } from './palettes.js'
 
@@ -399,40 +399,31 @@ const CAT_STANDING_SPRITE = [
   '..www.www...ww..',
 ]
 
-/** A tiny covered wagon facing right, without its wheels: w cloth, W cloth folds, b boards, B board shade. */
-const WAGON_SPRITE = [
-  '..wwwwwwwww...',
-  '.wwWwwwWwwww..',
-  '.wwWwwwWwwwww.',
-  '.wwWwwwWwwwww.',
-  '.wwWwwwWwwww..',
-  '.bbbbbbbbbbb..',
-  '.bBbbbBbbbBbbb',
-  '.bbbbbbbbbbb..',
+/** A tiny hot air balloon, without its basket, in rainbow stripes: r red, o orange, y yellow, g green, b blue, v violet. */
+const BALLOON_SPRITE = [
+  '....roygb....',
+  '..rrooygbbv..',
+  '.rrooyyggbbv.',
+  'rrrooyyggbbvv',
+  'rrrooyyggbbvv',
+  'rrrooyyggbbvv',
+  'rrrooyyggbbvv',
+  '.rrooyyggbbv.',
+  '.rrooyyggbbv.',
+  '..rooyyggbv..',
+  '...royygbv...',
+  '....oyygb....',
 ]
 
-/** A wagon wheel on the fine grid, in its two turns: t rim, s spokes, H hub. */
-const WAGON_WHEEL_UPRIGHT_FINE_SPRITE = [
-  '..ttttt..',
-  '.tt.s.tt.',
-  'tt..s..tt',
-  't...s...t',
-  'tsssHssst',
-  't...s...t',
-  'tt..s..tt',
-  '.tt.s.tt.',
-  '..ttttt..',
-]
-const WAGON_WHEEL_TURNED_FINE_SPRITE = [
-  '..ttttt..',
-  '.tt...tt.',
-  'tts...stt',
-  't..s.s..t',
-  't...H...t',
-  't..s.s..t',
-  'tts...stt',
-  '.tt...tt.',
-  '..ttttt..',
+/** The balloon's ropes and woven basket, on the fine grid: h rope, b basket, B basket shade. */
+const BALLOON_BASKET_FINE_SPRITE = [
+  '.h......h.',
+  '.h......h.',
+  '.h......h.',
+  'bbbbbbbbbb',
+  'bBbBbBbBbB',
+  'BbBbBbBbBb',
+  '.bBbBbBbB.',
 ]
 
 /** A sunflower: y petals, c seed center, g stem and leaves. */
@@ -489,7 +480,7 @@ const GRASS_TUFT_FINE_SPRITE = ['.t...t.', '.t.t.t.', 't.tt.t.']
 export const SPRITES: Record<string, string[]> = {
   SUN_SPRITE, MOON_SPRITE, CLOUD_SPRITE, TREE_SPRITE, PINE_SPRITE, HOUSE_SPRITE, HOUSE_WINDOW_SPRITE,
   FENCE_SPRITE, SNOWMAN_SPRITE, CHICK_SPRITE, HEN_SPRITE, SCARECROW_SPRITE, BUTTERFLY_SPRITE,
-  WAGON_SPRITE, WAGON_WHEEL_UPRIGHT_FINE_SPRITE, WAGON_WHEEL_TURNED_FINE_SPRITE,
+  BALLOON_SPRITE, BALLOON_BASKET_FINE_SPRITE,
   CAT_SITTING_SPRITE, CAT_TAIL_REST_SPRITE, CAT_TAIL_FLICK_SPRITE, CAT_TIRED_SPRITE, CAT_TAIL_CURLED_SPRITE,
   CAT_HEAVY_EYES_FINE_SPRITE, CAT_ASLEEP_SPRITE, CAT_SHUT_EYES_FINE_SPRITE, CAT_STANDING_SPRITE,
   SUNFLOWER_SPRITE, SPROUT_SPRITE, PUMPKIN_SPRITE, MUSHROOM_SPRITE, STAR_SPRITE,
@@ -933,18 +924,10 @@ function crestedHill(className: string, hill: HillWave): string {
   return steppedHill(`${className}-crest`, hill, 0) + steppedHill(className, hill, HILL_CREST_FINE_PIXELS * FINE_PIXEL)
 }
 
-/**
- * Where the wagon goes in a scene: on the far hills, behind the middle ones.
- * sceneFor() replaces this empty group with the wagon, or with nothing when
- * the weekly reset time is not known.
- */
-const WAGON_SLOT = '<g id="wagon-slot"/>'
-
 /** The far hills, the middle hills and the near field every season shares. */
 function hills(): string {
   return (
     crestedHill('far-hill', FAR_HILL) +
-    WAGON_SLOT +
     crestedHill('mid-hill', MID_HILL) +
     crestedHill('near-hill', NEAR_HILL)
   )
@@ -1191,7 +1174,12 @@ const SHARED_COLORS: Record<string, ColorPair> = {
   'smoke': ['#ffffff', '#9aa0b8'],
   'firefly': ['#fff7b0', '#f5e27a'],
   'firefly-core': ['#ffffff', '#fffbe0'],
-  'wagon-fold': ['#e6d3b1', '#9c907b'],
+  'balloon-red': ['#f2605f', '#a84a50'],
+  'balloon-orange': ['#fb9f4b', '#b0713e'],
+  'balloon-yellow': ['#ffdb5c', '#b99d4a'],
+  'balloon-green': ['#6fca6a', '#4e8c56'],
+  'balloon-blue': ['#5fb4ee', '#447fae'],
+  'balloon-violet': ['#a583e0', '#765fa6'],
   'cat': ['#f4a259', '#9a6638'],
   'cat-stripe': ['#d97b2e', '#7a4a24'],
   'cat-cream': ['#fff3df', '#bdb2a0'],
@@ -1404,12 +1392,19 @@ function svgDocument(sceneColors: Record<string, ColorPair>, drawing: string): s
  */
 const SKY_BODY_SLOT = '<g id="sky-body-slot"/>'
 
+/**
+ * Where the balloon goes in a scene: in front of the sky, sun or moon and
+ * clouds, and behind the hills. sceneFor() replaces this empty group with the
+ * balloon, or with nothing when the weekly reset time is not known.
+ */
+const BALLOON_SLOT = '<g id="balloon-slot"/>'
+
 /** Where the fence's feet stand, just into the near field. */
 const FENCE_FEET_Y = NEAR_FIELD_BASE_Y + 40
 
-/** The ground every season shares: hills, fence and grass tufts. */
+/** The ground every season shares, with the balloon over it: hills, fence and grass tufts. */
 function ground(tuftSeed: number): string {
-  return hills() + fence(FENCE_PALETTE, 0, VIEW_WIDTH, FENCE_FEET_Y) + grassTufts(tuftSeed, 48)
+  return BALLOON_SLOT + hills() + fence(FENCE_PALETTE, 0, VIEW_WIDTH, FENCE_FEET_Y) + grassTufts(tuftSeed, 48)
 }
 
 // ---------------------------------------------------------------------------
@@ -1724,67 +1719,49 @@ function arcPositionStyle(weeklyPercent: number): string {
   )
 }
 
+/** How big the balloon is, as a multiple of the art pixel, and how high the middle of its envelope floats: clear above the far hills. */
+const BALLOON_SCALE = 0.7
+const BALLOON_CENTER_Y = 560
+
+/** How many little moves the balloon makes in a week. */
+export const BALLOON_STEP_COUNT = 360
+
+const BALLOON_PALETTE: SpritePalette = {
+  r: 'balloon-red', o: 'balloon-orange', y: 'balloon-yellow', g: 'balloon-green', b: 'balloon-blue', v: 'balloon-violet',
+}
+const BALLOON_BASKET_PALETTE: SpritePalette = { h: 'outline', b: 'fence', B: 'fence-shade' }
+
+/** The balloon's step for the share of the week gone by (0 to 1): 0 right after a reset, BALLOON_STEP_COUNT at the next. */
+export function balloonStepFor(weekProgress: number): number {
+  return Math.round(Math.min(Math.max(weekProgress, 0), 1) * BALLOON_STEP_COUNT)
+}
+
+/** Where the balloon floats at a step, between a left and a right x. */
+export function balloonPoint(step: number, leftX: number, rightX: number): { x: number; y: number } {
+  return { x: Math.round(leftX + ((rightX - leftX) * step) / BALLOON_STEP_COUNT), y: BALLOON_CENTER_Y }
+}
+
 /**
- * How big the wagon is, as a multiple of the art pixel; which columns of its
- * sprite its wheels are under; and what share of a wheel shows below its boards.
+ * The balloon, its envelope centered on (0, 0) and its basket hanging below.
+ * It is drawn full size and scaled as a group, so its coordinates are short.
  */
-const WAGON_SCALE = 0.5
-const WAGON_WHEEL_COLUMNS = [3, 10]
-const WAGON_WHEEL_SHOWN_SHARE = 0.55
-
-/** How far below a hill's crest the wagon's wheels touch, so that they stand on the grass. */
-const WAGON_WHEEL_SINK = 4
-
-/** How many little moves the wagon makes in a week. Its wheels turn a little with each one. */
-export const WAGON_STEP_COUNT = 360
-
-const WAGON_PALETTE: SpritePalette = {
-  w: 'cat-cream', W: 'wagon-fold', b: 'fence', B: 'fence-shade', t: 'outline', s: 'fence', H: 'cat-bell',
-}
-
-/** The wagon's step for the share of the week gone by (0 to 1): 0 right after a reset, WAGON_STEP_COUNT at the next. */
-export function wagonStepFor(weekProgress: number): number {
-  return Math.round(Math.min(Math.max(weekProgress, 0), 1) * WAGON_STEP_COUNT)
-}
-
-/**
- * Where the wagon stands at a step, between a left and a right x. Its wheels
- * stand on the far hill, or on the middle hill's crest where that one is in front.
- */
-export function wagonPoint(step: number, leftX: number, rightX: number): { x: number; y: number } {
-  const x = Math.round(leftX + ((rightX - leftX) * step) / WAGON_STEP_COUNT)
-  const spriteCenterColumn = (WAGON_SPRITE[0]?.length ?? 0) / 2
-  const wheelXs = WAGON_WHEEL_COLUMNS.map(column => x + (column - spriteCenterColumn) * PIXEL * WAGON_SCALE)
-  const farGroundY = Math.max(...wheelXs.map(wheelX => hillTopAt(FAR_HILL, wheelX))) + WAGON_WHEEL_SINK
-  const midGroundY = Math.min(...wheelXs.map(wheelX => hillTopAt(MID_HILL, wheelX)))
-  return { x, y: Math.round(Math.min(farGroundY, midGroundY)) }
-}
-
-/** The wagon standing at (0, 0), its wheels turned for its step. */
-function wagonDrawing(step: number): string {
-  const size = spriteSize(WAGON_SPRITE, WAGON_SCALE)
-  const wheelRows = step % 2 === 0 ? WAGON_WHEEL_UPRIGHT_FINE_SPRITE : WAGON_WHEEL_TURNED_FINE_SPRITE
-  const cellSize = FINE_PIXEL * WAGON_SCALE
-  const wheelSize = wheelRows.length * cellSize
-  const wheels = WAGON_WHEEL_COLUMNS.map(column => ({
-    grid: wheelRows,
-    palette: WAGON_PALETTE,
-    left: column * PIXEL * WAGON_SCALE - size.width / 2 - wheelSize / 2,
-    top: -wheelSize,
-  }))
+function balloonDrawing(): string {
+  const basketWidth = (BALLOON_BASKET_FINE_SPRITE[0]?.length ?? 0) * FINE_PIXEL
   return (
-    pixelSprite(WAGON_SPRITE, WAGON_PALETTE, -size.width / 2, -wheelSize * WAGON_WHEEL_SHOWN_SHARE - size.height, WAGON_SCALE) +
-    gridPathsTogether(wheels, cellSize)
+    `<g transform="scale(${BALLOON_SCALE})">` +
+    gridPaths(BALLOON_BASKET_FINE_SPRITE, BALLOON_BASKET_PALETTE, -basketWidth / 2, spriteSize(BALLOON_SPRITE).height / 2, FINE_PIXEL) +
+    centered(BALLOON_SPRITE, BALLOON_PALETTE, 1, GROUND_DETAIL) +
+    '</g>'
   )
 }
 
-/** The CSS that puts the wagon on the hills: between the same x's as the sun or moon rises and sets at. */
-function wagonPositionStyle(step: number): string {
-  const wide = wagonPoint(step, WIDE_ARC_LEFT_X, WIDE_ARC_RIGHT_X)
-  const tall = wagonPoint(step, TALL_ARC_LEFT_X, TALL_ARC_RIGHT_X)
+/** The CSS that puts the balloon in the sky: between the same x's as the sun or moon rises and sets at. */
+function balloonPositionStyle(step: number): string {
+  const wide = balloonPoint(step, WIDE_ARC_LEFT_X, WIDE_ARC_RIGHT_X)
+  const tall = balloonPoint(step, TALL_ARC_LEFT_X, TALL_ARC_RIGHT_X)
   return (
-    `.wagon { transform: translate(${wide.x}px, ${wide.y}px) } ` +
-    `@media (max-aspect-ratio: 3/4) { .wagon { transform: translate(${tall.x}px, ${tall.y}px) } }`
+    `.balloon { transform: translate(${wide.x}px, ${wide.y}px) } ` +
+    `@media (max-aspect-ratio: 3/4) { .balloon { transform: translate(${tall.x}px, ${tall.y}px) } }`
   )
 }
 
@@ -1855,17 +1832,17 @@ export const WEEKLY_PERCENT_UNKNOWN = 50
 /**
  * The finished SVG document for a season's backdrop, with its sun or moon
  * placed on the arc for the share of the week's usage limit already used, and
- * its cat in the given pose. The wagon stands at the given step of the week,
+ * its cat in the given pose. The balloon floats at the given step of the week,
  * or is left out when that is not known.
  */
-export function sceneFor(season: Season, weeklyPercent: number | undefined, catPose: CatPose = 'standing', wagonStep?: number): string {
-  const wagonStyle = wagonStep === undefined ? '' : wagonPositionStyle(wagonStep)
-  const wagon = wagonStep === undefined ? '' : `<g class="wagon">${wagonDrawing(wagonStep)}</g>`
+export function sceneFor(season: Season, weeklyPercent: number | undefined, catPose: CatPose = 'standing', balloonStep?: number): string {
+  const balloonStyle = balloonStep === undefined ? '' : balloonPositionStyle(balloonStep)
+  const balloon = balloonStep === undefined ? '' : `<g class="balloon">${balloonDrawing()}</g>`
   const positionStyle = arcPositionStyle(weeklyPercent ?? WEEKLY_PERCENT_UNKNOWN)
   const scene = SEASON_SCENE_TEMPLATES[season]
-    .replace(SKY_BODY_STYLE_SLOT, positionStyle + wagonStyle + CAT_POSE_STYLES[catPose])
+    .replace(SKY_BODY_STYLE_SLOT, positionStyle + balloonStyle + CAT_POSE_STYLES[catPose])
     .replace(SKY_BODY_SLOT, `<g class="sky-body">${SKY_BODIES[season]}</g>`)
-    .replace(WAGON_SLOT, wagon)
+    .replace(BALLOON_SLOT, balloon)
     .replace(CAT_SLOT, CAT_DRAWINGS[catPose](catPalette(season)))
   return withoutMotion(scene)
 }
