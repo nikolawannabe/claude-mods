@@ -132,12 +132,28 @@ Do not commit, push or edit the mod's files unless asked.
 
 ## Get a newer version
 
-Claude reads the mod straight from the cloned folder. Pull, then open a new session or run
-`/reload-plugins`.
+In these commands, put the name of the mod you installed in place of `seasons`.
 
-```bash
-git -C ~/src/claude-mods pull
-```
+1. Get the new files.
+
+   ```bash
+   git -C ~/src/claude-mods pull
+   ```
+
+2. Remove the theme and install it again. On one computer, the old version kept showing after
+   a pull until this was done.
+
+   ```bash
+   claude plugin uninstall seasons@case-mods
+   ```
+
+   ```bash
+   claude plugin install seasons@case-mods --scope user
+   ```
+
+3. Open a new session.
+
+The version number may not change between updates, so it does not show whether you have the newest files.
 
 ## Switch to the version with no motion
 
