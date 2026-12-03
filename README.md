@@ -32,7 +32,8 @@ mode turns it pale like a moon. Winter always has a moon.
 ![A tiny rainbow hot air balloon](pictures/balloon.png)
 
 It starts on the left after the weekly reset and reaches the right at the next one, between the same two
-points where the sun or moon rises and sets. If the sun or moon is ahead of the balloon, you are using the
+points where the sun or moon rises and sets. When the balloon is lined up with the sun or moon, you are
+using the weekly limit at the same pace as the week is going by. If the sun or moon is ahead of the balloon, you are using the
 weekly limit faster than the week is going by. The balloon floats in front of the sun or moon when they
 meet. It is left out when Claude has not said when the week resets.
 

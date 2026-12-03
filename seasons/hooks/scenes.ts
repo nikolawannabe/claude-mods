@@ -1727,9 +1727,14 @@ export function balloonStepFor(weekProgress: number): number {
   return Math.round(Math.min(Math.max(weekProgress, 0), 1) * BALLOON_STEP_COUNT)
 }
 
-/** Where the balloon floats at a step, between a left and a right x. */
+/**
+ * Where the balloon floats at a step, between a left and a right x. It has the
+ * sun or moon's own x for the same share of the week, so the two line up when
+ * usage matches the time gone by.
+ */
 export function balloonPoint(step: number, leftX: number, rightX: number): { x: number; y: number } {
-  return { x: Math.round(leftX + ((rightX - leftX) * step) / BALLOON_STEP_COUNT), y: BALLOON_CENTER_Y }
+  const weekPercent = (step / BALLOON_STEP_COUNT) * 100
+  return { x: arcPoint(weekPercent, leftX, rightX).x, y: BALLOON_CENTER_Y }
 }
 
 /**

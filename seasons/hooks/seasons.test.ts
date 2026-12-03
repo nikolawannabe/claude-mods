@@ -91,14 +91,32 @@ describe('balloon over the week', () => {
     expect(weeklyResetFrom([{ kind: 'seven_day', percentUsed: 5, resetsAt: 'soon' }])).toBe(undefined)
   })
 
-  test('starts and ends at the x where the sun or moon rises and sets', async () => {
-    expect(balloonPoint(0, 80, 1520).x).toBe(arcPoint(0, 80, 1520).x)
-    expect(balloonPoint(BALLOON_STEP_COUNT, 80, 1520).x).toBe(arcPoint(100, 80, 1520).x)
+  test('starts and ends where the sun or moon rises and sets, and is at the middle mid-week', async () => {
+    expect(balloonPoint(0, 80, 1520).x).toBe(80)
+    expect(balloonPoint(BALLOON_STEP_COUNT / 2, 80, 1520).x).toBe(800)
+    expect(balloonPoint(BALLOON_STEP_COUNT, 80, 1520).x).toBe(1520)
   })
 
-  test('always moves forward', async () => {
+  test('lines up with the sun or moon all week when usage matches the time gone by', async () => {
+    for (const [leftX, rightX] of [[80, 1520], [560, 1040]] as const) {
+      for (let step = 0; step <= BALLOON_STEP_COUNT; step++) {
+        const sunX = arcPoint((step / BALLOON_STEP_COUNT) * 100, leftX, rightX).x
+        expect(balloonPoint(step, leftX, rightX).x).toBe(sunX)
+      }
+    }
+  })
+
+  test('is behind the sun or moon when usage is ahead of time, and in front when it is behind', async () => {
+    for (const timePercent of [10, 25, 50, 75, 90]) {
+      const balloonX = balloonPoint((timePercent / 100) * BALLOON_STEP_COUNT, 80, 1520).x
+      expect(arcPoint(timePercent + 5, 80, 1520).x > balloonX).toBe(true)
+      expect(arcPoint(timePercent - 5, 80, 1520).x < balloonX).toBe(true)
+    }
+  })
+
+  test('never moves backward', async () => {
     for (let step = 1; step <= BALLOON_STEP_COUNT; step++) {
-      expect(balloonPoint(step, 80, 1520).x > balloonPoint(step - 1, 80, 1520).x).toBe(true)
+      expect(balloonPoint(step, 80, 1520).x >= balloonPoint(step - 1, 80, 1520).x).toBe(true)
     }
   })
 
