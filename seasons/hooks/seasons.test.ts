@@ -12,7 +12,7 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import { checkColors } from './make-colors.js'
 import { SEASONS, SEASON_COLORS, SEASON_COLOR_PROBLEMS } from './palettes.js'
-import { catPoseFrom, demoSeasonForPercent, seasonForPercent, balloonStepAt, weeklyPercentFrom, weeklyResetFrom } from './register.js'
+import { catPoseFrom, demoSeasonForPercent, seasonForPercent, balloonStepAt, nextWeeklyResetAfter, weeklyPercentFrom, weeklyResetFrom } from './register.js'
 import { CAT_POSES, SPRITES, BALLOON_STEP_COUNT, arcPoint, catPoseForPercent, doubledRows, sceneFor, balloonPoint } from './scenes.js'
 
 /** The engine's limit on one Svg's source, in characters. */
@@ -81,6 +81,15 @@ describe('balloon over the week', () => {
     expect(balloonStepAt(resetMs, resetMs)).toBe(BALLOON_STEP_COUNT)
     expect(balloonStepAt(resetMs + dayMs, resetMs)).toBe(BALLOON_STEP_COUNT)
     expect(balloonStepAt(resetMs, undefined)).toBe(undefined)
+  })
+
+  test('moves a passed reset on by whole weeks, so the next week starts at the left', async () => {
+    expect(nextWeeklyResetAfter(resetMs, resetMs - dayMs)).toBe(resetMs)
+    expect(nextWeeklyResetAfter(resetMs, resetMs)).toBe(resetMs + 7 * dayMs)
+    expect(nextWeeklyResetAfter(resetMs, resetMs + 14 * 60 * 60 * 1000)).toBe(resetMs + 7 * dayMs)
+    expect(nextWeeklyResetAfter(resetMs, resetMs + 8 * dayMs)).toBe(resetMs + 14 * dayMs)
+    const afterReset = resetMs + 14 * 60 * 60 * 1000
+    expect(balloonStepAt(afterReset, nextWeeklyResetAfter(resetMs, afterReset))).toBe(Math.round((14 / 168) * BALLOON_STEP_COUNT))
   })
 
   test('reads the weekly reset time and ignores the five-hour one', async () => {

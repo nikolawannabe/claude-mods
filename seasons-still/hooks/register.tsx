@@ -19,7 +19,9 @@
  *
  * A tiny hot air balloon over the far hills shows how much of the week has gone by: it is at
  * the left after a weekly reset and at the right at the next one. It is left
- * out while the reset time is not known.
+ * out while the reset time is not known. When a weekly reset passes, the next
+ * week starts at once: the balloon goes back to the left and the sun or moon
+ * to the left horizon, until Claude reports new figures.
  *
  * Loaded by the engine through hooks/hooks.json; nothing to run by hand.
  * Checks: `claude plugin validate <mod folder>` and `claude plugin test <mod folder>`.
@@ -110,10 +112,30 @@ let shownBalloonStep: number | undefined
 /** The timer that checks on the balloon, so that a second session.start replaces it. */
 let balloonTimer: { cancel: () => void } | undefined
 
-/** Works out the balloon's step for now. Says whether it changed. */
+/** A reset time moved on by whole weeks until it is after now; unchanged while it is still ahead. */
+export function nextWeeklyResetAfter(resetMs: number, nowMs: number): number {
+  if (resetMs > nowMs) {
+    return resetMs
+  }
+  const weeksPassed = Math.floor((nowMs - resetMs) / WEEK_MS) + 1
+  return resetMs + weeksPassed * WEEK_MS
+}
+
+/**
+ * Works out the balloon's step for now. If the weekly reset has passed, it
+ * starts the next week: the reset moves on a week, and the weekly usage
+ * counts as none until Claude reports new figures. Says whether anything changed.
+ */
 async function moveBalloon($: EngineInterface): Promise<boolean> {
-  const step = balloonStepAt(await $.clock.now(), weeklyResetMs)
-  const hasChanged = step !== shownBalloonStep
+  const nowMs = await $.clock.now()
+  let hasChanged = false
+  if (weeklyResetMs !== undefined && weeklyResetMs <= nowMs) {
+    weeklyResetMs = nextWeeklyResetAfter(weeklyResetMs, nowMs)
+    hasChanged = shownWeeklyPercent !== 0
+    shownWeeklyPercent = 0
+  }
+  const step = balloonStepAt(nowMs, weeklyResetMs)
+  hasChanged = hasChanged || step !== shownBalloonStep
   shownBalloonStep = step
   return hasChanged
 }
@@ -177,6 +199,7 @@ export const register: Register = on => {
     shownWeeklyPercent = weeklyPercentFrom(usage.rateLimits)
     shownCatPose = catPoseFrom(usage.rateLimits)
     weeklyResetMs = weeklyResetFrom(usage.rateLimits)
+    // A reading from before a reset that has since passed is put right here.
     await moveBalloon($)
     // Time passes even when nobody is chatting, so keep checking on the balloon.
     balloonTimer?.cancel()
@@ -200,11 +223,12 @@ export const register: Register = on => {
     if (e.changed.includes('rateLimits')) {
       const weeklyPercent = weeklyPercentFrom(e.rateLimits)
       const catPose = catPoseFrom(e.rateLimits)
+      const hasFiguresChanged = weeklyPercent !== shownWeeklyPercent || catPose !== shownCatPose
+      shownWeeklyPercent = weeklyPercent
+      shownCatPose = catPose
       weeklyResetMs = weeklyResetFrom(e.rateLimits) ?? weeklyResetMs
       const hasBalloonMoved = await moveBalloon($)
-      if (weeklyPercent !== shownWeeklyPercent || catPose !== shownCatPose || hasBalloonMoved) {
-        shownWeeklyPercent = weeklyPercent
-        shownCatPose = catPose
+      if (hasFiguresChanged || hasBalloonMoved) {
         $.ui.invalidate('ui.render')
       }
     }
