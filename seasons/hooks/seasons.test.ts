@@ -12,7 +12,7 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import { checkColors } from './make-colors.js'
 import { SEASONS, SEASON_COLORS, SEASON_COLOR_PROBLEMS } from './palettes.js'
-import { catPoseFrom, demoSeasonForPercent, seasonForPercent, balloonStepAt, nextWeeklyResetAfter, weeklyPercentFrom, weeklyResetFrom } from './register.js'
+import { catPoseFrom, demoSeasonForPercent, seasonForPercent, balloonStepAt, fiveHourResetFrom, nextWeeklyResetAfter, weeklyPercentFrom, weeklyResetFrom } from './register.js'
 import { CAT_POSES, SPRITES, BALLOON_STEP_COUNT, arcPoint, catPoseForPercent, doubledRows, sceneFor, balloonPoint } from './scenes.js'
 
 /** The engine's limit on one Svg's source, in characters. */
@@ -149,6 +149,13 @@ describe('cat over the five-hour limit', () => {
     expect(catPoseForPercent(74.9)).toBe('tired')
     expect(catPoseForPercent(75)).toBe('asleep')
     expect(catPoseForPercent(100)).toBe('asleep')
+  })
+
+  test('reads the five-hour reset time and ignores the weekly one', async () => {
+    const resetsAt = '2026-12-04T22:00:00Z'
+    expect(fiveHourResetFrom([{ kind: 'five_hour', percentUsed: 80, resetsAt }])).toBe(Date.parse(resetsAt))
+    expect(fiveHourResetFrom([{ kind: 'seven_day', percentUsed: 80, resetsAt }])).toBe(undefined)
+    expect(fiveHourResetFrom([{ kind: 'five_hour', percentUsed: 80 }])).toBe(undefined)
   })
 
   test('reads the five-hour window and ignores the weekly one', async () => {

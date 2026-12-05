@@ -46,6 +46,8 @@ meet. It is left out when Claude has not said when the week resets.
 | 50% to just under 75% | sits with its tail curled, looking tired | ![A heavy-eyed orange cat sitting, its tail curled round its feet](pictures/cat-tired.png) |
 | 75% and up | sleeps flat on the ground | ![An orange cat asleep on the grass](pictures/cat-asleep.png) |
 
+When the five-hour limit resets, the cat stands up again within about 10 minutes, even if you haven't sent a message.
+
 ## The mods
 
 | Mod | What it does |

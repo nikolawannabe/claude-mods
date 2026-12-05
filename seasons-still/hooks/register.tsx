@@ -21,7 +21,8 @@
  * the left after a weekly reset and at the right at the next one. It is left
  * out while the reset time is not known. When a weekly reset passes, the next
  * week starts at once: the balloon goes back to the left and the sun or moon
- * to the left horizon, until Claude reports new figures.
+ * to the left horizon, until Claude reports new figures. In the same way, when
+ * the five-hour limit resets, the cat stands up again at once.
  *
  * Loaded by the engine through hooks/hooks.json; nothing to run by hand.
  * Checks: `claude plugin validate <mod folder>` and `claude plugin test <mod folder>`.
@@ -89,15 +90,25 @@ export function weeklyPercentFrom(rateLimits: readonly SessionRateLimit[]): numb
   return weeklyWindow === undefined ? undefined : Math.round(weeklyWindow.percentUsed)
 }
 
-/** The length of the weekly window, and how often to check whether the balloon should move, in milliseconds. */
+/** The length of the weekly window, and how often to check whether the balloon or cat should change, in milliseconds. */
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
-const BALLOON_CHECK_MS = 10 * 60 * 1000
+const CLOCK_CHECK_MS = 10 * 60 * 1000
+
+/** When a rate-limit window resets, in milliseconds, or undefined when that is not known. */
+function resetFrom(rateLimits: readonly SessionRateLimit[], kind: string): number | undefined {
+  const resetsAt = rateLimits.find(window => window.kind === kind)?.resetsAt
+  const resetMs = resetsAt === undefined ? NaN : Date.parse(resetsAt)
+  return Number.isNaN(resetMs) ? undefined : resetMs
+}
 
 /** When the weekly window resets, in milliseconds, or undefined when that is not known. */
 export function weeklyResetFrom(rateLimits: readonly SessionRateLimit[]): number | undefined {
-  const resetsAt = rateLimits.find(window => window.kind === WEEKLY_WINDOW_KIND)?.resetsAt
-  const resetMs = resetsAt === undefined ? NaN : Date.parse(resetsAt)
-  return Number.isNaN(resetMs) ? undefined : resetMs
+  return resetFrom(rateLimits, WEEKLY_WINDOW_KIND)
+}
+
+/** When the five-hour window resets, in milliseconds, or undefined when that is not known. */
+export function fiveHourResetFrom(rateLimits: readonly SessionRateLimit[]): number | undefined {
+  return resetFrom(rateLimits, FIVE_HOUR_WINDOW_KIND)
 }
 
 /** The balloon's step at a moment, for a weekly reset time. */
@@ -105,12 +116,13 @@ export function balloonStepAt(nowMs: number, resetMs: number | undefined): numbe
   return resetMs === undefined ? undefined : balloonStepFor(1 - (resetMs - nowMs) / WEEK_MS)
 }
 
-/** The last weekly reset time heard, and the step the balloon is drawn at; both start over when the mod reloads. */
+/** The last weekly and five-hour reset times heard, and the step the balloon is drawn at; all start over when the mod reloads. */
 let weeklyResetMs: number | undefined
+let fiveHourResetMs: number | undefined
 let shownBalloonStep: number | undefined
 
-/** The timer that checks on the balloon, so that a second session.start replaces it. */
-let balloonTimer: { cancel: () => void } | undefined
+/** The timer that checks on the balloon and the cat, so that a second session.start replaces it. */
+let clockTimer: { cancel: () => void } | undefined
 
 /** A reset time moved on by whole weeks until it is after now; unchanged while it is still ahead. */
 export function nextWeeklyResetAfter(resetMs: number, nowMs: number): number {
@@ -122,13 +134,21 @@ export function nextWeeklyResetAfter(resetMs: number, nowMs: number): number {
 }
 
 /**
- * Works out the balloon's step for now. If the weekly reset has passed, it
- * starts the next week: the reset moves on a week, and the weekly usage
- * counts as none until Claude reports new figures. Says whether anything changed.
+ * Brings the balloon and the cat up to date with the clock. If the weekly
+ * reset has passed, it starts the next week: the reset moves on a week, and
+ * the weekly usage counts as none until Claude reports new figures. If the
+ * five-hour reset has passed, the cat stands up: that window counts as unused
+ * until the next figures. Says whether anything changed.
  */
-async function moveBalloon($: EngineInterface): Promise<boolean> {
+async function catchUpWithClock($: EngineInterface): Promise<boolean> {
   const nowMs = await $.clock.now()
   let hasChanged = false
+  if (fiveHourResetMs !== undefined && fiveHourResetMs <= nowMs) {
+    // A five-hour window starts again only with new use, so there is no next reset to move on to.
+    fiveHourResetMs = undefined
+    hasChanged = shownCatPose !== 'standing'
+    shownCatPose = 'standing'
+  }
   if (weeklyResetMs !== undefined && weeklyResetMs <= nowMs) {
     weeklyResetMs = nextWeeklyResetAfter(weeklyResetMs, nowMs)
     hasChanged = shownWeeklyPercent !== 0
@@ -199,12 +219,13 @@ export const register: Register = on => {
     shownWeeklyPercent = weeklyPercentFrom(usage.rateLimits)
     shownCatPose = catPoseFrom(usage.rateLimits)
     weeklyResetMs = weeklyResetFrom(usage.rateLimits)
+    fiveHourResetMs = fiveHourResetFrom(usage.rateLimits)
     // A reading from before a reset that has since passed is put right here.
-    await moveBalloon($)
-    // Time passes even when nobody is chatting, so keep checking on the balloon.
-    balloonTimer?.cancel()
-    balloonTimer = $.clock.every(BALLOON_CHECK_MS, async () => {
-      if (await moveBalloon($)) {
+    await catchUpWithClock($)
+    // Time passes even when nobody is chatting, so keep checking on the balloon and the cat.
+    clockTimer?.cancel()
+    clockTimer = $.clock.every(CLOCK_CHECK_MS, async () => {
+      if (await catchUpWithClock($)) {
         $.ui.invalidate('ui.render')
       }
     })
@@ -227,8 +248,9 @@ export const register: Register = on => {
       shownWeeklyPercent = weeklyPercent
       shownCatPose = catPose
       weeklyResetMs = weeklyResetFrom(e.rateLimits) ?? weeklyResetMs
-      const hasBalloonMoved = await moveBalloon($)
-      if (hasFiguresChanged || hasBalloonMoved) {
+      fiveHourResetMs = fiveHourResetFrom(e.rateLimits)
+      const hasCaughtUp = await catchUpWithClock($)
+      if (hasFiguresChanged || hasCaughtUp) {
         $.ui.invalidate('ui.render')
       }
     }
