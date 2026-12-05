@@ -151,7 +151,7 @@ async function catchUpWithClock($: EngineInterface): Promise<boolean> {
   }
   if (weeklyResetMs !== undefined && weeklyResetMs <= nowMs) {
     weeklyResetMs = nextWeeklyResetAfter(weeklyResetMs, nowMs)
-    hasChanged = shownWeeklyPercent !== 0
+    hasChanged = hasChanged || shownWeeklyPercent !== 0
     shownWeeklyPercent = 0
   }
   const step = balloonStepAt(nowMs, weeklyResetMs)
